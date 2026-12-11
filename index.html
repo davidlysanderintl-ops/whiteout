@@ -3411,7 +3411,7 @@
         if (!rt.warned) rt.warned = {};
         for (var i = 0; i < SURV_WARNS.length; i++) {
           var w = SURV_WARNS[i], on = w.test(st);
-          if (on && !rt.warned[w.id]) { rt.warned[w.id] = true; showToast(Settings.t(w.key)); }
+          if (on && !rt.warned[w.id]) { rt.warned[w.id] = true; /* banner only: no duplicate toast */ }
           else if (!on) rt.warned[w.id] = false;
         }
       }
@@ -8301,11 +8301,19 @@
         if (WorldState.mode !== 'playing') { el.classList.add('hidden'); return; }
         var st = player.state;
         var F = WorldState.fishing;
+        /* Exactly one activity display: the action bar owns timed
+           actions (cooking at the stove, harvesting, crafting...),
+           the fishing circle owns an active fishing session, and an
+           open panel (cook/backpack/craft/sleep/map/journal) owns
+           the screen. The small interact prompt must not duplicate
+           any of them. */
+        if (Action.active || F.state !== 'idle' || WorldState.cookOpen ||
+            WorldState.backpackOpen || WorldState.craftOpen || WorldState.sleepOpen ||
+            WorldState.mapOpen || WorldState.journalOpen) {
+          el.classList.add('hidden'); return;
+        }
         var verb = null;
-        if (Action.active) verb = ($('action-label').textContent || Settings.t('harvesting'));
-        else if (F.state === 'bite') verb = Settings.t('fishStrike');
-        else if (F.state === 'waiting') verb = Settings.t('fishReelIn');
-        else {
+        {
           var cands = [];
           if (nearSpot) cands.push({ d: Math.hypot(st.pos.x - nearSpot.x, st.pos.z - nearSpot.z), v: F.holes[nearSpot.id] ? Settings.t('fishCast') : Settings.t('fishDrill') });
           if (nearDoor) cands.push({ d: doorDistance(st), v: WorldState.doorOpen ? Settings.t('closeDoor') : Settings.t('openDoor') });
@@ -8487,7 +8495,23 @@
               warnEl.classList.toggle('actionable', !!wAct);
             }
           }
-          if (active) warnEl.classList.remove('hidden'); else warnEl.classList.add('hidden');
+          /* Persistent warnings must not sit on screen: show for 5 s,
+             hide, then repeat every 90 s while the condition persists.
+             A different warning becoming top priority shows at once. */
+          var showWarn = false;
+          if (active) {
+            var wNow = WorldState.elapsed || 0;
+            var wCyc = warnEl._cycle;
+            if (!wCyc || wCyc.id !== active.id || wNow < wCyc.shownAt) {
+              wCyc = warnEl._cycle = { id: active.id, shownAt: wNow, nextAt: wNow + 90 };
+            } else if (wNow >= wCyc.nextAt) {
+              wCyc.shownAt = wNow; wCyc.nextAt = wNow + 90;
+            }
+            showWarn = (wNow - wCyc.shownAt) < 5;
+          } else {
+            warnEl._cycle = null;
+          }
+          if (showWarn) warnEl.classList.remove('hidden'); else warnEl.classList.add('hidden');
         }
       }
       function qualityLabel(q) { return Settings.t(q === 'LOW' ? 'qLow' : q === 'HIGH' ? 'qHigh' : 'qMed'); }
