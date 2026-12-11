@@ -1098,6 +1098,7 @@
           contHunter: '猎人小屋的储物箱', contShelterBox: '避难棚的补给箱', contSummit: '山顶石堆旁的藏点',
           contLabCab: '实验室的药品柜', contDorm: '宿舍的床头柜', contGen: '发电机旁的工具箱',
           nRangerT: '护林员的最后一班岗', nRangerB: '“雪线又退了三米。研究站那边已经五天没回电台了，昨晚极光亮得不像话，照得整片林子发绿。明天我走一趟聚落，看看陈婶他们走了没有。——老郭”',
+          nRangerMemoT: '护林员手记：风暴前的窗口', nRangerMemoB: '暴风雪来之前，天总会安静一小会儿。风停了，雪也停了，山谷像屏住了呼吸。老护林员说，那就是进山的机会——药草只在那一阵子里露头，平时都埋在雪下。看见天边云墙立起来，就别贪多，立刻往回走。风暴不等人，窗口一关，山路就没了。',
           nSettleAT: '压在碗下面的字条', nSettleAB: '“锅里还有半锅粥，走得急，没顾上吃。门我就不锁了，谁路过冷了，就进来烤烤火。南边的路通了，往南走，别回头。——秀英”',
           nSettleBT: '没寄出的信', nSettleBB: '“妈：雪封路之前我们就走，东西收拾好了，就是爸不肯丢他那柜子书。等到了镇上安顿好，我接你来。这边的冬天，一年比一年不像话了。”',
           nShopT: '杂货店的账本', nShopB: '“最后一页：欠账的都免了。走之前能带多少带多少，带不走的留给后来的人。愿大家一路平安。——陈婶”',
@@ -1308,6 +1309,7 @@
           contHunter: 'Hunter’s storage chest', contShelterBox: 'Shelter supply crate', contSummit: 'Cache by the summit cairn',
           contLabCab: 'Lab medicine cabinet', contDorm: 'Dorm nightstand', contGen: 'Toolbox by the generator',
           nRangerT: 'The Ranger’s Last Shift', nRangerB: '“The snow line dropped another three metres. The station has not answered the radio in five days, and last night the aurora was so bright it turned the whole forest green. Tomorrow I walk down to the settlement to see if Auntie Chen’s people have left. — Guo”',
+          nRangerMemoT: 'Ranger’s Note: The Window Before the Storm', nRangerMemoB: 'Before a blizzard comes, the sky always goes quiet for a little while. The wind stops, the snow stops, and the whole valley seems to hold its breath. The old ranger said that is the moment to go into the hills — the herbs only show themselves in that short window; the rest of the time they are buried under snow. The moment you see the wall of cloud rising on the horizon, stop gathering and head back at once. A storm waits for no one, and once the window closes, the mountain road is gone.',
           nSettleAT: 'A Note Under a Bowl', nSettleAB: '“Half a pot of porridge still on the stove — we left in too much of a hurry to eat it. I won’t lock the door. Whoever passes cold, come in and warm up by the fire. The south road is open. Head south. Don’t look back. — Xiuying”',
           nSettleBT: 'An Unsent Letter', nSettleBB: '“Mum — we leave before the snow closes the road. Everything is packed, except Dad won’t part with his cabinet of books. Once we’re settled in town I’ll come back for you. The winters here get less like winters every year.”',
           nShopT: 'The Store Ledger', nShopB: '“Last page: every debt is forgiven. Take what you can carry before you go; what’s left stays for whoever comes after. Safe travels, all of you. — Auntie Chen”',
@@ -6223,6 +6225,10 @@
         bedAtE(-17.9, -47.2, B.ranger.floorY);
         tableAtE(-14.9, -45.0, B.ranger.floorY, 1.1);
         noteAtE('ranger', 'nRangerT', 'nRangerB', -14.9, B.ranger.floorY + 0.78, -45.0, 0.4);
+        // the ranger's handwritten memo, left on the cabin bed's pillow
+        // (offset from the bed centre so the read prompt can win over
+        // the sleep prompt on the approaches the bed collider allows)
+        noteAtE('rangerMemo', 'nRangerMemoT', 'nRangerMemoB', -17.9, B.ranger.floorY + 0.51, -46.5, -0.3);
         (function lookout() {
           var x = -20, z = -51, y0 = terrainHeight(x, z), g = new THREE.Group();
           [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].forEach(function (lp) {
