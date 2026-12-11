@@ -122,7 +122,9 @@
         position: absolute; top: max(62px, calc(env(safe-area-inset-top) + 52px)); left: 50%;
         transform: translateX(-50%); padding: 7px 14px; font-size: 13px; white-space: nowrap;
         max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
+        transition: opacity 0.4s ease;
       }
+      #quest-tracker.quest-fading { opacity: 0; }
       #quest-step { color: #eda76c; font-weight: 700; }
 
       /* ---------- navigation hint (waypoint guidance) ----------
@@ -271,19 +273,31 @@
       #btn-interact { right: calc(104px + env(safe-area-inset-right, 0px)); bottom: calc(102px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 68px; height: 68px; font-size: 14px; background: rgba(120, 62, 18, 0.6); }
       #look-area { position: absolute; right: 0; top: 0; width: 55%; height: 100%; pointer-events: auto; }
 
-      /* ---------- fishing panel ---------- */
-      #fishing-panel {
-        position: absolute; left: 50%; bottom: calc(168px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        transform: translateX(-50%); width: min(360px, 86vw); padding: 10px 14px; pointer-events: auto;
+      /* ---------- fishing circle ----------
+         Stage G follow-up (revised): the old centred fishing panel
+         is gone. In its place a small circle sits directly above the
+         crouch button (same right offset; bottom = crouch bottom
+         116px + crouch height 62px + 12px gap). It is the whole
+         fishing UI: grey while waiting / drilling, RED and pulsing
+         when a fish bites, and while reeling it fills as a red ring
+         (conic-gradient set from refreshFishProgress). Tapping it
+         while idle near a spot cycles the bait. */
+      #fish-circle {
+        position: absolute; pointer-events: auto; cursor: pointer;
+        right: calc(30px + env(safe-area-inset-right, 0px));
+        bottom: calc(190px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        width: 52px; height: 52px; min-width: 52px; min-height: 52px; padding: 0;
+        border-radius: 50%; border: 1.5px solid rgba(190, 215, 240, 0.45);
+        background: rgba(10, 20, 35, 0.5); color: #dfeaf5;
+        display: flex; align-items: center; justify-content: center;
       }
-      #fish-title { font-size: 12px; letter-spacing: 0.22em; color: #9fc0da; margin-bottom: 3px; }
-      #fish-status { font-size: 15px; line-height: 1.45; }
-      #fish-status.bite { color: #ffb066; font-weight: 700; }
-      #fish-progress { height: 7px; border-radius: 4px; background: rgba(10,20,35,0.6); border: 1px solid rgba(180,210,235,0.35); overflow: hidden; margin-top: 7px; }
-      #fish-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7fb2dd, #d7ecff); }
-      .fish-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-      .fish-row button { min-height: 40px; padding: 6px 12px; font-size: 13.5px; }
-      #fish-catch-info { font-size: 12.5px; color: #a9c0d4; font-variant-numeric: tabular-nums; }
+      #fish-circle svg { width: 26px; height: 26px; flex: none; }
+      #fish-circle.bite {
+        background: rgba(198, 40, 26, 0.92); border-color: #ffb59d; color: #fff;
+        animation: fishBitePulse 0.55s ease-in-out infinite;
+      }
+      @keyframes fishBitePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+      @media (prefers-reduced-motion: reduce) { #fish-circle.bite { animation: none; } }
 
       #err-overlay {
         position: fixed; z-index: 99; left: 10px; right: 10px; bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); padding: 10px 14px;
@@ -516,7 +530,6 @@
         #hud-top-right button { padding: 6px 10px; }
         #survival-warn { bottom: calc(292px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         #rotate-hint { bottom: calc(238px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-        #fishing-panel { bottom: calc(252px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       }
       @media (max-height: 480px) {
         #survival-warn { bottom: calc(188px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
@@ -525,15 +538,14 @@
         .sv-row { margin: 2px 0; }
       }
       /* Short landscape screens (phones in landscape, incl. WeChat's
-         reduced-height webview): narrow the centred panels so the
-         fishing panel stays clear of the right-hand action-button
-         cluster and of the top corner plates; the corner health/stamina
-         pair shrinks too, and the weapon button drops one row on
+         reduced-height webview): narrow the centred panels so they
+         stay clear of the right-hand action-button cluster and of
+         the top corner plates; the corner health/stamina pair
+         shrinks too, and the weapon button drops one row on
          narrow screens. */
       @media (orientation: landscape) and (max-height: 480px) {
         #stamina-wrap { width: min(150px, 30vw); }
         #btn-weapon { bottom: calc(100px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
-        #fishing-panel { bottom: calc(150px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: min(320px, 44vw); }
         #action-bar { bottom: calc(150px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: min(300px, 44vw); }
       }
     </style>
@@ -609,15 +621,9 @@
         <div id="struggle-meter"><div id="struggle-fill"></div></div>
         <div id="struggle-hint" data-i18n="struggleHint">连点攻击键挣脱！（小刀更快）</div>
       </div>
-      <div id="fishing-panel" class="plate hidden">
-        <div id="fish-title" data-i18n="fishTitle">冰钓</div>
-        <div id="fish-status"></div>
-        <div id="fish-progress"><div id="fish-progress-fill"></div></div>
-        <div class="fish-row">
-          <button id="btn-bait" type="button"></button>
-          <span id="fish-catch-info"></span>
-        </div>
-      </div>
+      <button id="fish-circle" class="hidden" type="button" aria-label="Fishing">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 12c2.5-3.8 6-6 9.5-6 2.8 0 5.3 1.4 7 3.5L22 6v12l-2.5-3.1C17.8 16.6 15.3 18 12.5 18 9 18 5.5 15.8 3 12z"/><circle cx="8.2" cy="10.4" r="1.3" fill="rgba(0,0,0,0.4)"/></svg>
+      </button>
       <div id="interact-prompt" class="plate hidden"></div>
       <div id="barrel-hud" class="plate hidden"></div>
       <div id="rotate-hint" class="plate hidden" data-i18n="rotateHint">建议横屏游玩 · 横过来视野更好</div>
@@ -2629,6 +2635,8 @@
           if (F.state !== 'idle') return;
           F.baitIndex = (F.baitIndex + 1) % BAITS.length;
           AudioSys.blip(660, 0.08, 0.05);
+          var b = this.bait();
+          showToast(Settings.t('fishBait') + ': ' + (Settings.data.lang === 'zh' ? b.zh : b.en));
           refreshFishingPanel();
         },
         waitTime: function (spot) {
@@ -2746,37 +2754,41 @@
           refreshFishingPanel();
         }
       };
+      /* The old progress bar's job now lives in the circle's ring:
+         reeling fills it red with F.reel, drilling fills it pale
+         with the drill fraction; every other state clears the
+         inline background so the CSS state colours show. */
       function refreshFishProgress() {
         var F = WorldState.fishing;
-        var pct = 0;
-        if (F.state === 'drilling') pct = (1 - F.timer / 3) * 100;
-        else if (F.state === 'reeling') pct = F.reel * 100;
-        else if (F.state === 'bite') pct = 100;
-        $('fish-progress-fill').style.width = pct.toFixed(0) + '%';
+        var circle = $('fish-circle');
+        if (!circle) return;
+        if (F.state === 'reeling') {
+          var pct = Math.round(F.reel * 100);
+          circle.style.background = 'conic-gradient(rgba(206, 52, 36, 0.92) ' + pct + '%, rgba(10, 20, 35, 0.5) ' + pct + '%)';
+        } else if (F.state === 'drilling') {
+          var dpct = Math.round((1 - F.timer / 3) * 100);
+          circle.style.background = 'conic-gradient(rgba(190, 215, 240, 0.55) ' + dpct + '%, rgba(10, 20, 35, 0.5) ' + dpct + '%)';
+        } else {
+          circle.style.background = '';
+        }
       }
+      /* Stage G follow-up (revised): the fishing panel is gone; this
+         now drives only the #fish-circle above the crouch button —
+         visible while playing and (near a fishing spot or a session
+         is under way), red + pulsing on 'bite' via the .bite class,
+         ring fill via refreshFishProgress. Status text, the bait
+         button and the persistent catch tally went away with the
+         panel; bait changes toast from cycleBait, and a landed fish
+         toasts its name + weight from Fishing.update. */
       function refreshFishingPanel() {
         var F = WorldState.fishing;
-        var panel = $('fishing-panel');
+        var circle = $('fish-circle');
         var st = player.state;
         var near = Fishing.nearestSpot(st);
         var show = WorldState.mode === 'playing' && (near || F.state !== 'idle');
-        panel.classList.toggle('hidden', !show);
+        circle.classList.toggle('hidden', !show);
         if (!show) return;
-        var spot = F.spotId ? Fishing.spotById(F.spotId) : near;
-        var statusEl = $('fish-status');
-        statusEl.classList.toggle('bite', F.state === 'bite');
-        var bait = Fishing.bait();
-        var baitName = Settings.data.lang === 'zh' ? bait.zh : bait.en;
-        $('btn-bait').textContent = Settings.t('fishBait') + ': ' + baitName + (isTouchDevice ? '' : ' (F)');
-        var last = F.caught.length ? F.caught[F.caught.length - 1] : null;
-        $('fish-catch-info').textContent = Settings.t('fishTotal') + ': ' + F.caught.length + ' · ' + F.totalKg.toFixed(2) + ' kg' +
-          (last ? ' · ' + (Settings.data.lang === 'zh' ? last.nameZh : last.nameEn) + ' ' + last.kg.toFixed(2) + ' kg' : '');
-        var spotName = spot ? (Settings.data.lang === 'zh' ? spot.zh : spot.en) : '';
-        if (F.state === 'drilling') statusEl.textContent = Settings.t('fishDrilling');
-        else if (F.state === 'waiting') statusEl.textContent = Settings.t('fishWaiting');
-        else if (F.state === 'bite') statusEl.textContent = Settings.t('fishBite');
-        else if (F.state === 'reeling') statusEl.textContent = Settings.t('fishReeling');
-        else statusEl.textContent = Settings.t('fishSpot') + ': ' + spotName + (spot && F.holes[spot.id] ? '' : ' · ' + Settings.t('fishNeedHole'));
+        circle.classList.toggle('bite', F.state === 'bite');
         refreshFishProgress();
       }
 
@@ -2983,7 +2995,7 @@
          for the render_game_to_text hook; the update functions run
          allocation-free per frame (all nodes and pop buffers are
          created once, at loop birth). */
-      var ambGain = { fire: 0, water: 0, aurora: 0 };
+      var ambGain = { fire: 0, water: 0, aurora: 0, auroraPad: 0, title: 0 };
       function makeNoiseLoopBuffer(ctx, seconds) {
         var len = Math.floor(ctx.sampleRate * seconds);
         var buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -3079,10 +3091,16 @@
       }
       /* aurora shimmer: two detuned sine oscillators through a slow
          tremolo; gain follows Weather.aurora.i, so the loop is
-         silent whenever there is no aurora. */
+         silent whenever there is no aurora. Layered under it, the
+         aurora pad: three soft oscillators (an open G voicing —
+         G3 / D4 / G4, triangles + one sine) through a lowpass, an
+         original synthesized pad with no melody. Its gain follows
+         the same i shape at a lower level (i * 0.02 against the
+         shimmer's i * 0.05), so it fades in and out with the aurora
+         and is never heard without one. */
       var auroraNodes = null;
       function updateAuroraAudio() {
-        if (!AudioSys.ctx) { ambGain.aurora = 0; return; }
+        if (!AudioSys.ctx) { ambGain.aurora = 0; ambGain.auroraPad = 0; return; }
         if (!auroraNodes) {
           try {
             var ctx = AudioSys.ctx;
@@ -3096,12 +3114,23 @@
             o1.connect(trem); o2.connect(trem);
             trem.connect(g); g.connect(AudioSys.master);
             o1.start(); o2.start(); lfo.start();
-            auroraNodes = { gain: g, o1: o1, o2: o2, lfo: lfo };
-          } catch (e) { auroraNodes = null; ambGain.aurora = 0; return; }
+            var pf = ctx.createBiquadFilter(); pf.type = 'lowpass'; pf.frequency.value = 620;
+            var pg = ctx.createGain(); pg.gain.value = 0;
+            var p1 = ctx.createOscillator(); p1.type = 'triangle'; p1.frequency.value = 196.00;
+            var p2 = ctx.createOscillator(); p2.type = 'triangle'; p2.frequency.value = 293.66;
+            var p3 = ctx.createOscillator(); p3.type = 'sine'; p3.frequency.value = 392.00;
+            p1.connect(pf); p2.connect(pf); p3.connect(pf);
+            pf.connect(pg); pg.connect(AudioSys.master);
+            p1.start(); p2.start(); p3.start();
+            auroraNodes = { gain: g, padGain: pg, o1: o1, o2: o2, lfo: lfo, p1: p1, p2: p2, p3: p3 };
+          } catch (e) { auroraNodes = null; ambGain.aurora = 0; ambGain.auroraPad = 0; return; }
         }
         var target = Weather.aurora.i * 0.05;
         auroraNodes.gain.gain.value = target;
         ambGain.aurora = target;
+        var padTarget = Weather.aurora.i * 0.02;
+        if (auroraNodes.padGain) auroraNodes.padGain.gain.value = padTarget;
+        ambGain.auroraPad = padTarget;
       }
       /* Tear down all four ambient loops (wind, fire, lake, aurora) so
          the per-frame updaters above recreate them from scratch on the
@@ -3124,8 +3153,98 @@
         kill(windNodes, ['src']); windNodes = null;
         kill(fireNodes, ['src']); fireNodes = null;
         kill(waterNodes, ['src', 'lfo']); waterNodes = null;
-        kill(auroraNodes, ['o1', 'o2', 'lfo']); auroraNodes = null;
-        ambGain.fire = 0; ambGain.water = 0; ambGain.aurora = 0;
+        if (auroraNodes && auroraNodes.padGain) { try { auroraNodes.padGain.disconnect(); } catch (e) { /* ignore */ } }
+        kill(auroraNodes, ['o1', 'o2', 'lfo', 'p1', 'p2', 'p3']); auroraNodes = null;
+        kill(titleNodes, ['oLow', 'oMid', 'oHigh', 'lfo']); titleNodes = null;
+        ambGain.fire = 0; ambGain.water = 0; ambGain.aurora = 0; ambGain.auroraPad = 0; ambGain.title = 0;
+      }
+      /* ---- title-screen music ----
+         The game's only composed piece, and it lives only on the
+         title screen: gameplay itself stays silent apart from the
+         environmental loops above (the quiet is the atmosphere).
+         An original ambient pad, synthesized exactly like the other
+         loops — three oscillators (sine root, triangle mid, sine
+         top, the upper voices turned down) through one lowpass into
+         AudioSys.master, so the sound setting mutes it with
+         everything else. Four slow chords (Am – F – C – G in open
+         voicings, 12 s each) morph into one another with long
+         setTargetAtTime glides instead of switching, and a very
+         slow LFO breathes the level ±25 %. Peak gain 0.055 through
+         the 0.5 master — a backdrop, not a song.
+         Lifecycle: updateTitleMusic(dt) runs from the frame loop's
+         title branch only. It cannot start before the tap-to-enter
+         gate — no AudioContext exists until the gate's tap, and it
+         additionally waits until the splash element is hidden, so
+         the piece begins as the title screen appears, never over
+         the VARELON audio logo. setMode() stops it on every mode
+         that is not 'title' (playing via Continue / New Game /
+         resume / restart, and paused), and restarts it on return
+         to the title. recover() never touches it directly — a
+         return from background inside the game cannot revive it,
+         because the frame loop only calls the updater in title
+         mode; on the title screen itself, restartAmbientLoops()
+         above tears the nodes down after an interruption and the
+         next title frame rebuilds them. */
+      var titleNodes = null, titleChord = 0, titleChordT = 0;
+      var TITLE_CHORDS = [
+        [110.00, 261.63, 329.63],   // Am — A2 · C4 · E4
+        [87.31, 220.00, 329.63],    // F  — F2 · A3 · E4
+        [130.81, 196.00, 246.94],   // C  — C3 · G3 · B3
+        [98.00, 246.94, 293.66]     // G  — G2 · B3 · D4
+      ];
+      var TITLE_CHORD_LEN = 12, TITLE_GAIN = 0.055;
+      function titleSplashGone() {
+        var s = document.getElementById('splash');
+        return !s || s.style.display === 'none';
+      }
+      function startTitleMusic() {
+        if (!AudioSys.ctx || titleNodes) return;
+        try {
+          var ctx = AudioSys.ctx, ch = TITLE_CHORDS[titleChord];
+          var g = ctx.createGain(); g.gain.value = 0;
+          g.gain.setTargetAtTime(TITLE_GAIN, ctx.currentTime, 1.6);   // ~5 s fade-in
+          var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 720;
+          f.connect(g); g.connect(AudioSys.master);
+          var lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.07;
+          var lfoG = ctx.createGain(); lfoG.gain.value = TITLE_GAIN * 0.25;
+          lfo.connect(lfoG); lfoG.connect(g.gain); lfo.start();
+          var oLow = ctx.createOscillator(); oLow.type = 'sine'; oLow.frequency.value = ch[0];
+          var oMid = ctx.createOscillator(); oMid.type = 'triangle'; oMid.frequency.value = ch[1];
+          var oHigh = ctx.createOscillator(); oHigh.type = 'sine'; oHigh.frequency.value = ch[2];
+          var midG = ctx.createGain(); midG.gain.value = 0.5;
+          var highG = ctx.createGain(); highG.gain.value = 0.32;
+          oLow.connect(f); oMid.connect(midG); midG.connect(f); oHigh.connect(highG); highG.connect(f);
+          oLow.start(); oMid.start(); oHigh.start();
+          titleNodes = { gain: g, oLow: oLow, oMid: oMid, oHigh: oHigh, lfo: lfo, lfoGain: lfoG };
+          ambGain.title = TITLE_GAIN;
+        } catch (e) { titleNodes = null; ambGain.title = 0; }
+      }
+      function stopTitleMusic() {
+        if (!titleNodes) { ambGain.title = 0; return; }
+        var nodes = titleNodes; titleNodes = null; ambGain.title = 0;
+        try {
+          var ctx = AudioSys.ctx, t = ctx.currentTime;
+          if (nodes.lfoGain) { try { nodes.lfoGain.disconnect(); } catch (e) { /* ignore */ } }
+          nodes.gain.gain.cancelScheduledValues(t);
+          nodes.gain.gain.setTargetAtTime(0, t, 0.18);
+          var stopAt = t + 0.9;
+          nodes.oLow.stop(stopAt); nodes.oMid.stop(stopAt); nodes.oHigh.stop(stopAt); nodes.lfo.stop(stopAt);
+          setTimeout(function () { try { nodes.gain.disconnect(); } catch (e) { /* ignore */ } }, 1100);
+        } catch (e) { /* nodes already gone */ }
+      }
+      function updateTitleMusic(dt) {
+        if (!AudioSys.ctx) return;
+        if (!titleSplashGone()) return;
+        if (!titleNodes) { titleChord = 0; titleChordT = 0; startTitleMusic(); return; }
+        titleChordT += dt;
+        if (titleChordT >= TITLE_CHORD_LEN) {
+          titleChordT = 0;
+          titleChord = (titleChord + 1) % TITLE_CHORDS.length;
+          var ch = TITLE_CHORDS[titleChord], t = AudioSys.ctx.currentTime;
+          titleNodes.oLow.frequency.setTargetAtTime(ch[0], t, 1.4);
+          titleNodes.oMid.frequency.setTargetAtTime(ch[1], t, 1.4);
+          titleNodes.oHigh.frequency.setTargetAtTime(ch[2], t, 1.4);
+        }
       }
       function updateWeather(dt) {
         var W = Weather;
@@ -7200,9 +7319,103 @@
         vmFlash.position.set(0, 0.045, -0.35); vmFlash.visible = false; vmRevolver.add(vmFlash);
         vm.add(vmRevolver);
       })();
+      /* Stage G follow-up: the six wheel consumables (stone, decoy,
+         flare, flare gun, trap, wooden spear) used to have no
+         viewmodel at all — selectTool never called refreshVm, so the
+         last weapon model (usually the revolver) stayed in the hand
+         whatever was picked. Each tool now has its own small
+         procedural low-poly model as a child of the same vm group, so
+         it inherits the group's camera parenting and the barrel rule
+         (vm.visible is driven by the mode tick: playing and not
+         carrying the barrel). Only the revolver and the flare gun
+         read as guns; everything else is shaped like what it is.
+         No damage / range / cooldown numbers change — those live in
+         WEAPONS and useTool and are untouched. */
+      var vmStone = new THREE.Group();
+      (function () {
+        var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.05, 0), MAT.stone);
+        rock.scale.set(1, 0.82, 1.1); rock.rotation.set(0.5, 0.8, 0.25);
+        rock.position.set(0, -0.012, -0.055); vmStone.add(rock);
+        vm.add(vmStone);
+      })();
+      var vmDecoy = new THREE.Group();
+      (function () {
+        var meat = new THREE.MeshStandardMaterial({ color: 0x9e3a30, roughness: 0.62, metalness: 0 });
+        var meatFat = new THREE.MeshStandardMaterial({ color: 0xd8a58e, roughness: 0.8, metalness: 0 });
+        var chunk = box(0.078, 0.05, 0.115, meat, 0, 0, -0.05, vmDecoy, false); chunk.rotation.y = 0.25;
+        var fat = box(0.08, 0.016, 0.07, meatFat, 0, 0.014, -0.05, vmDecoy, false); fat.rotation.y = 0.25;
+        var tail = box(0.05, 0.036, 0.05, meat, 0.01, -0.006, 0.028, vmDecoy, false); tail.rotation.y = -0.3;
+        vmDecoy.rotation.z = 0.12;
+        vm.add(vmDecoy);
+      })();
+      var vmFlare = new THREE.Group();
+      (function () {
+        var body = new THREE.MeshStandardMaterial({ color: 0xb3312a, roughness: 0.55, metalness: 0 });
+        var stick = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.17, 8), body);
+        stick.position.set(0, 0.03, 0); vmFlare.add(stick);
+        var tipMat = new THREE.MeshBasicMaterial({ color: 0xffa63d });
+        var tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.032, 8), tipMat);
+        tip.position.set(0, 0.128, 0); vmFlare.add(tip);
+        var glow = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+        glow.position.set(0, 0.148, 0); vmFlare.add(glow);
+        vmFlare.rotation.x = -0.42; vmFlare.position.set(0, -0.03, -0.05);
+        vm.add(vmFlare);
+      })();
+      var vmFlareGun = new THREE.Group();
+      (function () {
+        /* Single-shot distress pistol: its own group, deliberately
+           shorter and stubbier than vmRevolver, with a bright orange
+           muzzle so the two guns never read as the same item. */
+        box(0.042, 0.055, 0.14, vmDarkMetal, 0, 0.02, -0.075, vmFlareGun, false);
+        var fb = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 9), vmMetal);
+        fb.rotation.x = Math.PI / 2; fb.position.set(0, 0.045, -0.17); vmFlareGun.add(fb);
+        var ftip = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.02, 9),
+          new THREE.MeshBasicMaterial({ color: 0xff7d1f }));
+        ftip.rotation.x = Math.PI / 2; ftip.position.set(0, 0.045, -0.205); vmFlareGun.add(ftip);
+        var fgrip = box(0.038, 0.09, 0.045, MAT.woodDark, 0, -0.045, 0.0, vmFlareGun, false); fgrip.rotation.x = 0.35;
+        vm.add(vmFlareGun);
+      })();
+      var vmTrap = new THREE.Group();
+      (function () {
+        var disc = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.014, 14), vmDarkMetal);
+        vmTrap.add(disc);
+        var hub = box(0.026, 0.02, 0.026, vmMetal, 0, 0.012, 0, vmTrap, false);
+        for (var i = 0; i < 8; i++) {
+          var a = i / 8 * Math.PI * 2;
+          var tooth = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.024, 5), vmMetal);
+          tooth.position.set(Math.cos(a) * 0.055, 0.014, Math.sin(a) * 0.055);
+          tooth.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
+          vmTrap.add(tooth);
+        }
+        vmTrap.rotation.x = 0.55; vmTrap.position.set(0, -0.015, -0.06);
+        vm.add(vmTrap);
+      })();
+      var vmWoodSpear = new THREE.Group();
+      (function () {
+        /* Same stance as vmSpear but shorter and thinner, with a
+           plain sharpened-wood point instead of the steel tip. */
+        var shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.62, 7), MAT.woodMid);
+        shaft.rotation.x = -Math.PI / 2 + 0.12; shaft.position.set(0, 0.005, -0.10); vmWoodSpear.add(shaft);
+        var tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.09, 7), MAT.woodDark);
+        tip.rotation.x = -Math.PI / 2 + 0.12; tip.position.set(0, 0.042, -0.445); vmWoodSpear.add(tip);
+        vm.add(vmWoodSpear);
+      })();
       function refreshVm() {
+        /* activeTool is declared later (hoisted var): at the load-time
+           call below it is still undefined, and undefined > 0 is false,
+           so the equipped weapon shows — hence > 0, not !== 0. */
+        var t = activeTool > 0 ? activeTool : 0;
         var s = WorldState.weapons.slot;
-        vmSpear.visible = s === 'spear'; vmKnife.visible = s === 'knife'; vmRevolver.visible = s === 'revolver';
+        vmSpear.visible = t === 0 && s === 'spear';
+        vmKnife.visible = t === 0 && s === 'knife';
+        vmRevolver.visible = t === 0 && s === 'revolver';
+        vmStone.visible = t === 1;
+        vmDecoy.visible = t === 2;
+        vmFlare.visible = t === 3;
+        vmFlareGun.visible = t === 4;
+        vmTrap.visible = t === 5;
+        vmWoodSpear.visible = t === 6;
       }
       refreshVm();
 
@@ -7566,7 +7779,7 @@
         if (n < 1 || n > 6 || activeTool === n) return;
         if (WorldState.barrel.carried) return;   // hands full of barrel, same rule as switchWeapon
         activeTool = n;
-        refreshWeaponBar();
+        refreshVm(); refreshWeaponBar();
         AudioSys.blip(520, 0.05, 0.04);
       }
       function tryAttack() {
@@ -8227,10 +8440,10 @@
           if (WorldState.mode === 'playing') {
             for (var i = 0; i < SURV_WARNS.length; i++) if (SURV_WARNS[i].test(st)) { active = SURV_WARNS[i]; break; }
           }
-          /* The injury warnings ARE the treatment prompt ("use a
-             bandage"), so when the top warning is treatable and the
+          /* The injury warnings ARE the treatment cue — "use a
+             bandage" — so when the top warning is treatable and the
              supply is in the pack, the strip carries the Use button
-             itself — the player can act on the prompt without opening
+             itself: the player can act on the cue without opening
              the backpack at all. The strip is rebuilt only when its
              signature (warning + action + count + language) changes:
              this function runs every HUD tick, and rebuilding each
@@ -8833,11 +9046,30 @@
         if (show) { refreshBackpack(); updateQuest(); toggleMap(false); toggleJournal(false); }
       }
       var QUEST_KEYS = ['quest1', 'quest2', 'quest3', 'quest4'];
+      var questTrackerDismissed = false;
+      var questTrackerTimer = null;
       function updateQuestUI() {
         var stepEl = $('quest-step'), textEl = $('quest-text');
         if (!stepEl || !textEl) return;
         var q = WorldState.quest;
-        if (q.done) { stepEl.textContent = '✓'; textEl.textContent = Settings.t('questAllDone'); }
+        var tracker = $('quest-tracker');
+        if (q.done) {
+          stepEl.textContent = '✓'; textEl.textContent = Settings.t('questAllDone');
+          if (tracker) {
+            if (questTrackerDismissed) {
+              tracker.style.display = 'none';
+            } else if (!questTrackerTimer) {
+              tracker.style.display = '';
+              tracker.classList.remove('quest-fading');
+              questTrackerTimer = setTimeout(function () {
+                questTrackerTimer = null;
+                questTrackerDismissed = true;
+                tracker.classList.add('quest-fading');
+                setTimeout(function () { tracker.style.display = 'none'; }, 400);
+              }, 2000);
+            }
+          }
+        }
         else {
           stepEl.textContent = Settings.t('questStep') + ' ' + (q.step + 1) + '/' + QUEST_KEYS.length;
           textEl.textContent = Settings.t(QUEST_KEYS[q.step]);
@@ -8899,6 +9131,14 @@
           if (prevMode === 'playing') saveGame();
         }
         if (mode === 'title') refreshTitleButtons();
+        // Title music lives only on the title screen: every other
+        // mode stops it (playing covers Continue, New Game, resume
+        // and restart, since they all funnel through setMode), and
+        // arriving back on the title restarts it — the attempt is a
+        // no-op until the tap-to-enter gate has created a context
+        // and the splash has finished, after which the frame loop's
+        // title branch keeps it running.
+        if (mode === 'title') updateTitleMusic(0); else stopTitleMusic();
         if (mode !== 'playing') Input.reset();
         // Entering (or resuming) play always re-renders the whole HUD in
         // the persisted language — the title screen may already be in
@@ -8995,8 +9235,9 @@
       $('btn-about-close').addEventListener('click', closeAbout);
       $('btn-about-done').addEventListener('click', closeAbout);
       $('about-panel').addEventListener('click', function (e) { if (e.target === this) closeAbout(); });
-      /* btn-bait is bound via bindTap below (fires on press, like
-         every other HUD button) instead of a plain click. */
+      /* The fishing circle is bound via bindTap below (fires on
+         press, like every other HUD button) instead of a plain
+         click: tapping it while idle near a spot cycles the bait. */
       /* HUD buttons: bound on touchstart as well as click, so a phone
          tap fires on PRESS, not on release — the earlier touchend
          binding made every HUD action (pause, backpack, map, weapon
@@ -9013,7 +9254,7 @@
         el.addEventListener('touchstart', function (e) { e.preventDefault(); last = Date.now(); fn(); }, { passive: false });
         el.addEventListener('click', function () { if (Date.now() - last > 500) fn(); });
       }
-      bindTap('btn-bait', function () { AudioSys.ensure(); Fishing.cycleBait(); });
+      bindTap('fish-circle', function () { AudioSys.ensure(); Fishing.cycleBait(); });
       bindTap('btn-pause', function () { if (WorldState.mode === 'playing') setMode('paused'); });
       bindTap('btn-backpack', function () { if (WorldState.mode === 'playing') toggleBackpack(); });
       bindTap('btn-map', function () { if (WorldState.mode === 'playing') toggleMap(); });
@@ -9415,7 +9656,7 @@
             handsVisible: handL.visible && handR.visible,
             playerTracks: tracks.filter(function (t) { return t.type === 'player' && t.age <= 90; }).length,
             tracksTotal: tracks.filter(function (t) { return t.age <= 90; }).length,
-            audio: { ctx: AudioSys.ctx ? AudioSys.ctx.state : 'none', master: AudioSys.master ? +AudioSys.master.gain.value.toFixed(2) : -1, wind: windNodes ? +windNodes.gain.gain.value.toFixed(3) : 0, fire: +ambGain.fire.toFixed(3), water: +ambGain.water.toFixed(3), aurora: +ambGain.aurora.toFixed(3) }
+            audio: { ctx: AudioSys.ctx ? AudioSys.ctx.state : 'none', master: AudioSys.master ? +AudioSys.master.gain.value.toFixed(2) : -1, wind: windNodes ? +windNodes.gain.gain.value.toFixed(3) : 0, fire: +ambGain.fire.toFixed(3), water: +ambGain.water.toFixed(3), aurora: +ambGain.aurora.toFixed(3), auroraPad: +ambGain.auroraPad.toFixed(3), title: +ambGain.title.toFixed(3) }
           },
           struggle: { active: Struggle.active, progress: +Struggle.progress.toFixed(2) },
           harvest: { active: Action.active, t: +Action.t.toFixed(1), dur: Action.dur },
@@ -9547,6 +9788,10 @@
               updateQuestUI();
             }
           } else if (WorldState.mode === 'title') {
+            // Title music: self-starts here once the gate has been
+            // passed and the splash has faded (see the title-music
+            // block by the ambient loops); a no-op before that.
+            updateTitleMusic(dt);
             // slow gentle sway from a clear vantage point overlooking the camp
             titleTime += dt;
             var ta = titleCamAngle + Math.sin(titleTime * 0.1) * 0.13;
