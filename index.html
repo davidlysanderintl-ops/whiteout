@@ -125,6 +125,18 @@
       }
       #quest-step { color: #eda76c; font-weight: 700; }
 
+      /* ---------- navigation hint (waypoint guidance) ----------
+         Sits under the quest tracker while a map waypoint is set:
+         a rotating arrow (screen-relative, so it always points the
+         way to turn), the compass direction and the distance.     */
+      #nav-hint {
+        position: absolute; top: max(100px, calc(env(safe-area-inset-top) + 90px)); left: 50%;
+        transform: translateX(-50%); padding: 6px 14px; font-size: 13px; white-space: nowrap;
+        max-width: 94vw; display: flex; align-items: center; gap: 8px;
+      }
+      #nav-arrow { display: inline-block; color: #7fd4ff; font-size: 14px; line-height: 1; }
+      #nav-dist { color: #7fd4ff; font-weight: 700; font-variant-numeric: tabular-nums; }
+
       /* ---------- backpack panel ---------- */
       .bp-panel {
         position: fixed; z-index: 55; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -141,6 +153,36 @@
       .bp-n { color: #eda76c; font-weight: 700; }
       .bp-empty { padding: 10px 0; color: #a9c0d4; font-size: 13.5px; line-height: 1.6; }
       .bp-total { margin-top: 10px; font-size: 13px; color: #9fc0da; font-variant-numeric: tabular-nums; }
+
+      /* ---------- scrollable panels (Stage G follow-up) ----------
+         Every panel below is a real scroll container (overflow-y:auto
+         was already set), but two things killed the gesture on touch:
+         the page-wide touch-action:none context, and the game loop's
+         document touchmove guard (fixed in the touch handler — it now
+         leaves touches that start inside a panel alone). pan-y re-arms
+         vertical panning on the panel itself, -webkit-overflow-scrolling
+         keeps iOS momentum, overscroll-behavior stops the gesture
+         chaining into the game behind, and a styled scrollbar shows on
+         desktop / Android. iOS ignores ::-webkit-scrollbar styling, so
+         the JS-wired .scroll-cue thumb is the always-visible indicator:
+         a thin bar on the panel's right edge, shown only while the
+         content actually overflows, tracking the scroll fraction. */
+      .panel, .bp-panel, .hs-card, .news-sheet {
+        touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+        scrollbar-width: thin; scrollbar-color: rgba(160, 195, 230, 0.55) transparent;
+      }
+      .panel::-webkit-scrollbar, .bp-panel::-webkit-scrollbar,
+      .hs-card::-webkit-scrollbar, .news-sheet::-webkit-scrollbar { width: 6px; }
+      .panel::-webkit-scrollbar-thumb, .bp-panel::-webkit-scrollbar-thumb,
+      .hs-card::-webkit-scrollbar-thumb { background: rgba(160, 195, 230, 0.5); border-radius: 3px; }
+      .news-sheet { scrollbar-color: rgba(38, 32, 25, 0.5) transparent; }
+      .news-sheet::-webkit-scrollbar-thumb { background: rgba(38, 32, 25, 0.45); border-radius: 3px; }
+      .scroll-cue {
+        position: absolute; right: 3px; width: 4px; border-radius: 2px; z-index: 5;
+        background: rgba(200, 226, 250, 0.55); pointer-events: none;
+        opacity: 0; transition: opacity 0.25s ease;
+      }
+      .news-sheet .scroll-cue { background: rgba(38, 32, 25, 0.45); }
 
       /* ---------- HUD ---------- */
       /* z-index 35 keeps the HUD above #touch-ui (30): the touch look-area
@@ -273,17 +315,27 @@
         background: rgba(10, 20, 35, 0.55); border: 1.5px solid rgba(190, 215, 240, 0.4); color: #dfeaf5;
       }
       #wheel-hub svg { width: 24px; height: 24px; }
+      /* Stage G follow-up: the wheel now holds all nine hand items —
+         the 3 weapons plus the 6 consumables that used to sit on the
+         centre tool bar — on one ring around the hub. */
       .wheel-opt {
-        position: absolute; left: 50%; top: 50%; width: 86px; height: 86px; min-width: 86px; border-radius: 50%;
+        position: absolute; left: 50%; top: 50%; width: 78px; height: 78px; min-width: 78px; border-radius: 50%;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-        padding: 6px; font-size: 12px; line-height: 1.2; text-align: center;
+        padding: 5px; font-size: 11.5px; line-height: 1.2; text-align: center;
         background: rgba(10, 20, 35, 0.62);
       }
-      .wheel-opt svg { width: 26px; height: 26px; flex: none; }
+      .wheel-opt svg { width: 22px; height: 22px; flex: none; }
       .wheel-opt.on { background: #b3541e; border-color: #e08a4c; font-weight: 700; }
-      #btn-ww-spear { transform: translate(-50%, -50%) translate(0, -96px); }
-      #btn-ww-knife { transform: translate(-50%, -50%) translate(-84px, 48px); }
-      #btn-ww-revolver { transform: translate(-50%, -50%) translate(84px, 48px); }
+      .wheel-opt.off { opacity: 0.45; }
+      #btn-ww-spear { transform: translate(-50%, -50%) translate(0, -124px); }
+      #btn-ww-knife { transform: translate(-50%, -50%) translate(80px, -95px); }
+      #btn-ww-revolver { transform: translate(-50%, -50%) translate(122px, -22px); }
+      #btn-ww-stone { transform: translate(-50%, -50%) translate(107px, 62px); }
+      #btn-ww-decoy { transform: translate(-50%, -50%) translate(42px, 117px); }
+      #btn-ww-flare { transform: translate(-50%, -50%) translate(-42px, 117px); }
+      #btn-ww-flaregun { transform: translate(-50%, -50%) translate(-107px, 62px); }
+      #btn-ww-trap { transform: translate(-50%, -50%) translate(-122px, -22px); }
+      #btn-ww-woodspear { transform: translate(-50%, -50%) translate(-80px, -95px); }
       #hurt-flash {
         position: absolute; inset: 0; pointer-events: none; opacity: 0;
         background: radial-gradient(ellipse at center, transparent 52%, rgba(185, 25, 20, 0.6) 100%);
@@ -325,6 +377,16 @@
         background: rgba(96, 54, 10, 0.85); border: 1px solid rgba(237, 167, 108, 0.55); color: #ffd9a0;
       }
       #survival-warn.danger { background: rgba(110, 20, 14, 0.88); border-color: rgba(240, 130, 110, 0.6); color: #ffc9c2; }
+      /* When the top warning is a treatable injury, the strip carries
+         its own Use button and takes touches itself (the HUD around it
+         is pointer-events:none, so the class is what makes the prompt
+         actionable at all). Text-only warnings stay click-through. */
+      #survival-warn.actionable { pointer-events: auto; }
+      #warn-action {
+        min-height: 34px; min-width: 44px; padding: 4px 14px; margin-left: 10px;
+        font-size: 12.5px; font-weight: 700; vertical-align: middle;
+        background: rgba(179, 84, 30, 0.9); border-color: #e08a4c;
+      }
 
       /* ---------- Stage A follow-up: afflictions + layered clothing ---------- */
       #sv-afflictions { margin-top: 5px; font-size: 10.5px; line-height: 1.55; color: #f0a49c; }
@@ -332,14 +394,9 @@
       .aff-name { color: #f0a49c; font-weight: 700; }
       .bp-desc { font-size: 12px; color: #a9c0d4; line-height: 1.55; padding: 2px 0 7px; }
 
-      /* ---------- Stage C: tool bar, harvest progress, wolf struggle ---------- */
-      #tool-bar {
-        position: absolute; left: 50%; transform: translateX(-50%);
-        top: calc(max(62px, env(safe-area-inset-top) + 52px) + 100px);
-        display: flex; gap: 6px; padding: 5px; pointer-events: auto; max-width: 96vw;
-      }
-      #tool-bar button { min-height: 34px; min-width: 0; padding: 5px 9px; font-size: 12px; white-space: nowrap; }
-      #tool-bar button.off { opacity: 0.45; }
+      /* ---------- Stage C: harvest progress, wolf struggle ----------
+         (The Stage C centre tool bar is gone: its six consumables moved
+         into the weapon wheel — see the .wheel-opt ring above.) */
       #action-bar {
         position: absolute; left: 50%; transform: translateX(-50%);
         bottom: calc(168px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -471,15 +528,13 @@
          reduced-height webview): narrow the centred panels so the
          fishing panel stays clear of the right-hand action-button
          cluster and of the top corner plates; the corner health/stamina
-         pair shrinks too, and the weapon button drops one row so it
-         never meets the centred tool bar on narrow screens. */
+         pair shrinks too, and the weapon button drops one row on
+         narrow screens. */
       @media (orientation: landscape) and (max-height: 480px) {
         #stamina-wrap { width: min(150px, 30vw); }
         #btn-weapon { bottom: calc(100px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         #fishing-panel { bottom: calc(150px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: min(320px, 44vw); }
         #action-bar { bottom: calc(150px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: min(300px, 44vw); }
-        #tool-bar { top: calc(max(62px, env(safe-area-inset-top) + 52px) + 96px); }
-        #tool-bar button { min-height: 30px; font-size: 11px; padding: 4px 7px; }
       }
     </style>
   </head>
@@ -524,6 +579,7 @@
         <button id="btn-pause" type="button">II <span data-i18n="pause">暂停</span></button>
       </div>
       <div id="quest-tracker" class="plate"><span id="quest-step">目标 1/4</span> · <span id="quest-text">前往冰湖钓点</span></div>
+      <div id="nav-hint" class="plate hidden"><span id="nav-arrow">▲</span><span id="nav-label"></span><span id="nav-dist"></span></div>
       <div id="survival-warn" class="hidden"></div>
       <div id="stamina-wrap">
         <div id="health-label"><span data-i18n="health">生命</span> · <span id="health-num">100</span></div>
@@ -537,14 +593,12 @@
         <button class="wheel-opt" id="btn-ww-spear" type="button"></button>
         <button class="wheel-opt" id="btn-ww-knife" type="button"></button>
         <button class="wheel-opt" id="btn-ww-revolver" type="button"></button>
-      </div>
-      <div id="tool-bar" class="plate">
-        <button id="btn-t-stone" type="button"></button>
-        <button id="btn-t-decoy" type="button"></button>
-        <button id="btn-t-flare" type="button"></button>
-        <button id="btn-t-flaregun" type="button"></button>
-        <button id="btn-t-trap" type="button"></button>
-        <button id="btn-t-spear" type="button"></button>
+        <button class="wheel-opt" id="btn-ww-stone" type="button"></button>
+        <button class="wheel-opt" id="btn-ww-decoy" type="button"></button>
+        <button class="wheel-opt" id="btn-ww-flare" type="button"></button>
+        <button class="wheel-opt" id="btn-ww-flaregun" type="button"></button>
+        <button class="wheel-opt" id="btn-ww-trap" type="button"></button>
+        <button class="wheel-opt" id="btn-ww-woodspear" type="button"></button>
       </div>
       <div id="action-bar" class="plate hidden">
         <div id="action-label"></div>
@@ -599,26 +653,10 @@
         <button id="btn-title-settings" type="button"><span data-i18n="settings">设置</span></button>
         <button id="btn-news" type="button"><span data-i18n="newsBtn">📰 报纸</span></button>
         <button id="btn-lang" type="button">EN</button>
-        <button id="btn-homescreen" type="button" data-i18n="hsBtn">📲 主屏幕</button>
       </div>
       <p id="save-info" class="phase-note hidden"></p>
       <p class="title-help" id="title-help"></p>
-      <p class="phase-note" data-i18n="phaseNote">第一阶段 · 基础篇 — 移动、环境、庇护所与冰钓</p>
       <p class="created-by" data-i18n="createdBy">由 David Lysander 创作</p>
-    </div>
-
-    <!-- =============== add-to-home-screen instruction card =============== -->
-    <!-- The card follows the language toggle like the rest of the title
-         screen (single-language via data-i18n). iOS has no programmatic
-         add-to-home-screen API, so this card is the whole feature — the
-         player still taps Share → Add to Home Screen themselves; the
-         apple-mobile-web-app-capable meta tags in <head> are what make
-         the home-screen launch open truly fullscreen. -->
-    <div id="hs-card" class="plate hs-card hidden">
-      <button id="btn-hs-close" class="hs-close" type="button" aria-label="✕">✕</button>
-      <h2 data-i18n="hsTitle">📲 添加到主屏幕</h2>
-      <p data-i18n="hsSteps">在 Safari 中打开本页 → 点分享 → 添加到主屏幕 → 从主屏幕图标打开，即可全屏游玩。</p>
-      <p data-i18n="hsWechat">微信里打开的玩家：请先点右上角「…」→「在 Safari 中打开」，再按上面步骤操作。</p>
     </div>
 
     <!-- ============ new-game overwrite confirmation card ============ -->
@@ -786,10 +824,12 @@
         <button id="btn-map-zoom-in" class="map-zoom-btn" type="button" style="flex:1;">+ <span data-i18n="mapZoomIn">放大</span></button>
       </div>
       <div class="map-line" id="map-charcoal-line"></div>
+      <div class="map-line" id="map-nav-line"></div>
       <div class="btn-row" style="display:flex;gap:10px;margin-top:6px;">
         <button id="btn-survey" type="button" style="flex:1;"><span data-i18n="mapSurvey">用木炭标记位置</span></button>
+        <button id="btn-nav-clear" type="button" style="flex:1;"><span data-i18n="mapNavClear">清除导航点</span></button>
       </div>
-      <p class="bp-empty" data-i18n="mapHint">整张地图从一开始就是完整的：六个区域、地形与地标全都画在上面。双指捏合、点 +/− 按钮或滚动鼠标滚轮可以缩放，拖动可以平移。用木炭勘测，会在地图上标下你现在站的位置。</p>
+      <p class="bp-empty" data-i18n="mapHint">整张地图从一开始就是完整的：六个区域、地形与地标全都画在上面。金色的小房子是你的家。你的人物标记带着一束光，亮的那头就是你面朝的方向。点按地图任意位置可以设导航点：地图上会画出路线，回到游戏里屏幕上方也会一直指着它，并显示方向和距离。双指捏合、点 +/− 按钮或滚动鼠标滚轮可以缩放，拖动可以平移。用木炭勘测，会在地图上标下你现在站的位置。</p>
     </div>
 
     <!-- ======================= Stage F: notes journal ======================= -->
@@ -851,9 +891,9 @@
         <div class="news-sec last">
           <h3 data-i18n="aboutCtrlH">操作介绍</h3>
           <h4 data-i18n="aboutCtrlDeskH">电脑</h4>
-          <p data-i18n="aboutCtrlDesk">WASD 移动，鼠标转动视角（点击画面锁定指针）· Shift 疾跑 · Ctrl 蹲下 · 空格 跳跃 · E 互动（开门、搜查、采集、收割、阅读）· F 更换鱼饵 · 鼠标左键攻击 · 1 / 2 / 3 切换武器 · 4 – 9 使用工具：石块、诱饵、信号棒、求救枪、陷阱、木矛 · B 打开背包与制作 · Esc 暂停</p>
+          <p data-i18n="aboutCtrlDesk">WASD 移动，鼠标转动视角（点击画面锁定指针）· Shift 疾跑 · Ctrl 蹲下 · 空格 跳跃 · E 互动（开门、搜查、采集、收割、阅读）· F 更换鱼饵 · 鼠标左键攻击 · 1 / 2 / 3 切换武器 · 点武器按钮打开轮盘，工具（石块、诱饵、信号棒、求救枪、陷阱、木矛）也在轮盘里选，选好后左键使用 · B 打开背包与制作 · Esc 暂停</p>
           <h4 data-i18n="aboutCtrlTouchH">手机</h4>
-          <p data-i18n="aboutCtrlTouch">左侧摇杆移动，手指在屏幕右侧滑动转动视角 · 右侧按钮：疾跑、蹲下、跳跃、互动、攻击 · 点屏幕上方的武器栏切换武器，工具栏使用石块、诱饵、信号棒、求救枪、陷阱与木矛 · 点右上角打开背包（制作在背包里）与暂停菜单</p>
+          <p data-i18n="aboutCtrlTouch">左侧摇杆移动，手指在屏幕右侧滑动转动视角 · 右侧按钮：疾跑、蹲下、跳跃、互动、攻击 · 点攻击键旁的武器按钮打开轮盘，武器与工具（石块、诱饵、信号棒、求救枪、陷阱、木矛）都在轮盘里选，选好后点攻击使用 · 点右上角打开背包（制作在背包里）与暂停菜单</p>
         </div>
         <div class="news-done-row">
           <button id="btn-about-done" class="news-done" type="button"><span data-i18n="aboutClose">合上报纸</span></button>
@@ -900,14 +940,11 @@
       var I18N = {
         zh: {
           fullscreen: '全屏', pause: '暂停', stamina: '体力', start: '开始游戏',
-          settings: '设置', phaseNote: '第七阶段 · 打磨篇 — 第一人称双手、足迹、环境音效与性能打磨',
+          settings: '设置',
           rotateHint: '建议横屏游玩 · 横过来视野更好',
           gameTitle: 'NIVARIS', tagline: '当世界消失，生存才刚刚开始。', docTitle: 'NIVARIS',
           qLow: '低', qMed: '中', qHigh: '高', drawCalls: '绘制调用', fpsLabel: '帧率',
           useBtn: '互动', jumpBtn: '跳跃', runBtn: '疾跑', crouchBtn: '蹲下', fishTitle: '冰钓',
-          hsBtn: '📲 主屏幕', hsTitle: '📲 添加到主屏幕',
-          hsSteps: '在 Safari 中打开本页 → 点分享 → 添加到主屏幕 → 从主屏幕图标打开，即可全屏游玩。',
-          hsWechat: '微信里打开的玩家：请先点右上角「…」→「在 Safari 中打开」，再按上面步骤操作。',
           fsNote: 'iPhone 全屏：微信里打开无法全屏。请点右上角「…」→「在 Safari 中打开」→ 分享 →「添加到主屏幕」，再从主屏幕图标打开游戏，即可全屏游玩。',
           createdBy: '由 David Lysander 创作',
           backpack: '背包', bpTitle: '背包', bpEmpty: '还没有渔获，先去湖边钓条鱼吧。',
@@ -923,8 +960,8 @@
           openDoor: '打开木屋门', closeDoor: '关上木屋门',
           keyHint: 'E', enteredCabin: '你走进了木屋', leftCabin: '你离开了木屋',
           autoLowered: '帧率偏低，已自动降低画质',
-          helpDesktop: 'WASD 移动 · 鼠标 视角 · Shift 疾跑 · Ctrl 蹲下 · 空格 跳跃 · E 互动/钓鱼 · F 换饵 · 1/2/3 切换武器 · 4 石块 · 5 诱饵 · 6 信号棒 · 7 求救枪 · 8 布陷阱 · 9 木矛 · B 背包/制作 · M 地图 · N 笔记 · 鼠标左键 攻击 · Esc 暂停',
-          helpTouch: '左摇杆 移动 · 右侧滑动 视角 · 按钮 疾跑 / 蹲下 / 跳跃 / 互动 · 武器栏切换武器 · 工具栏扔石块 / 诱饵 / 信号棒 / 求救枪 / 布陷阱 / 木矛 · 背包里制作 · 右上角按钮打开地图与笔记 · 攻击键出击',
+          helpDesktop: 'WASD 移动 · 鼠标 视角 · Shift 疾跑 · Ctrl 蹲下 · 空格 跳跃 · E 互动/钓鱼 · F 换饵 · 1/2/3 切换武器 · 点武器按钮在轮盘里选武器与工具（石块/诱饵/信号棒/求救枪/陷阱/木矛），选好后攻击键使用 · B 背包/制作 · M 地图 · N 笔记 · 鼠标左键 攻击 · Esc 暂停',
+          helpTouch: '左摇杆 移动 · 右侧滑动 视角 · 按钮 疾跑 / 蹲下 / 跳跃 / 互动 · 点武器按钮打开轮盘，武器与工具（石块 / 诱饵 / 信号棒 / 求救枪 / 陷阱 / 木矛）都在里面选，选好后点攻击使用 · 背包里制作 · 右上角按钮打开地图与笔记 · 攻击键出击',
           sprintHint: '体力耗尽，需要休息一下',
           fishDrill: '凿冰洞', fishCast: '下竿垂钓', fishReelIn: '收竿', fishStrike: '提竿！有鱼咬钩！',
           fishDrilling: '正在凿冰…', fishWaiting: '已下竿，静等鱼讯…', fishBite: '有鱼咬钩！快提竿！',
@@ -989,6 +1026,7 @@
           itemBandage: '绷带', itemAntibiotics: '抗生素', itemHerbTea: '草药茶', itemCloth: '布料', itemThread: '线',
           useBandage: '绷带包扎', useAntibiotics: '服抗生素', drinkTea: '喝草药茶',
           noBandage: '没有绷带了', noAntibiotics: '没有抗生素了', noTea: '没有草药茶了',
+          noBandageNeed: '现在没有需要绷带的伤', noAntibioticsNeed: '没有感染，不需要抗生素',
           treatedOk: '处理好了', teaOk: '喝下草药茶，舒服多了',
           layerInner: '内层 · 保暖内衣', layerMid: '中层 · 厚毛衣', layerOuter: '外层 · 防风外套',
           clothWarmth: '保暖', clothWind: '防风', clothWet: '潮湿', clothCond: '完好',
@@ -1077,8 +1115,8 @@
           aboutWorld1: '霜落谷不大，却什么都有。你的家是湖畔营地：木屋、柴堆、烤炉和冰封的湖面。从营地出发，五片区域各有各的脾气——松林，护林员的小屋藏在林子深处；山道，一路爬到半山避难棚和山顶的石堆；废弃聚落，空着的民居、杂货店和一辆没开走的皮卡；猎场，猎人的小屋和满地的兽迹；废弃研究站，主楼、宿舍和发电机房，桌上还摊着没写完的极光日志。',
           aboutWorld2: '每个地方都留着前人的笔记：护林员的最后一班岗、猎人的猎场规矩、聚落人家的字条和账本、研究站一年比一年反常的极光记录。把它们读完，你就会知道这座谷子为什么空了——也知道，那些极光亮到天明的夜里，到底发生过什么。',
           aboutCtrlH: '操作介绍', aboutCtrlDeskH: '电脑', aboutCtrlTouchH: '手机',
-          aboutCtrlDesk: 'WASD 移动，鼠标转动视角（点击画面锁定指针）· Shift 疾跑 · Ctrl 蹲下 · 空格 跳跃 · E 互动（开门、搜查、采集、收割、阅读）· F 更换鱼饵 · 鼠标左键攻击 · 1 / 2 / 3 切换武器 · 4 – 9 使用工具：石块、诱饵、信号棒、求救枪、陷阱、木矛 · B 打开背包与制作 · M 地图 · N 笔记 · Esc 暂停',
-          aboutCtrlTouch: '左侧摇杆移动，手指在屏幕右侧滑动转动视角 · 右侧按钮：疾跑、蹲下、跳跃、互动、攻击 · 点屏幕上方的武器栏切换武器，工具栏使用石块、诱饵、信号棒、求救枪、陷阱与木矛 · 点右上角打开背包（制作在背包里）、地图、笔记与暂停菜单',
+          aboutCtrlDesk: 'WASD 移动，鼠标转动视角（点击画面锁定指针）· Shift 疾跑 · Ctrl 蹲下 · 空格 跳跃 · E 互动（开门、搜查、采集、收割、阅读）· F 更换鱼饵 · 鼠标左键攻击 · 1 / 2 / 3 切换武器 · 点武器按钮打开轮盘，工具（石块、诱饵、信号棒、求救枪、陷阱、木矛）也在轮盘里选，选好后左键使用 · B 打开背包与制作 · M 地图 · N 笔记 · Esc 暂停',
+          aboutCtrlTouch: '左侧摇杆移动，手指在屏幕右侧滑动转动视角 · 右侧按钮：疾跑、蹲下、跳跃、互动、攻击 · 点攻击键旁的武器按钮打开轮盘，武器与工具（石块、诱饵、信号棒、求救枪、陷阱、木矛）都在轮盘里选，选好后点攻击使用 · 点右上角打开背包（制作在背包里）、地图、笔记与暂停菜单',
           diffTitle: '选择难度', diffLabel: '难度',
           diffEasyName: '初雪', diffEasyDesc: '天气宽容，野兽不那么咄咄逼人，补给也多一些。适合先熟悉这片山谷。',
           diffNormalName: '风雪', diffNormalDesc: '一切都按霜落谷本来的规矩来：天气、野兽与补给都平衡。',
@@ -1090,8 +1128,13 @@
           itemCharcoal: '木炭', mapSurvey: '用木炭标记位置', mapSurveyed: '已用木炭在地图上标下位置',
           mapNoCharcoal: '没有木炭了——在火边用柴火烧制一些',
           mapZoomIn: '放大', mapZoomOut: '缩小',
-          mapHint: '整张地图从一开始就是完整的：六个区域、地形与地标全都画在上面。双指捏合、点 +/− 按钮或滚动鼠标滚轮可以缩放，拖动可以平移。用木炭勘测，会在地图上标下你现在站的位置。',
-          mapYou: '你', journalCount: '已收集', journalUnknown: '尚未发现的笔记',
+          mapHint: '整张地图从一开始就是完整的：六个区域、地形与地标全都画在上面。金色的小房子是你的家。你的人物标记带着一束光，亮的那头就是你面朝的方向。点按地图任意位置可以设导航点：地图上会画出路线，回到游戏里屏幕上方也会一直指着它，并显示方向和距离。双指捏合、点 +/− 按钮或滚动鼠标滚轮可以缩放，拖动可以平移。用木炭勘测，会在地图上标下你现在站的位置。',
+          mapYou: '你', mapHome: '家', mapWaypoint: '导航点',
+          mapNavNone: '还没有导航点——点按地图上的任意位置就能设一个。',
+          mapNavSet: '导航点已设置', mapNavCleared: '导航点已清除', mapNavClear: '清除导航点',
+          navArrived: '已到达导航点', distUnit: '米',
+          navDirN: '正北', navDirNE: '东北', navDirE: '正东', navDirSE: '东南',
+          navDirS: '正南', navDirSW: '西南', navDirW: '正西', navDirNW: '西北', journalCount: '已收集', journalUnknown: '尚未发现的笔记',
           journalHint: '散落在谷里的笔记，读到一篇就收进这里。它们不讲完整的故事，只留下前人生活过的痕迹。',
           noteFound: '收集了笔记',
           deathTitle: '你倒在了雪地里', deathDays: '你在这座谷里活了', deathDaysUnit: '天',
@@ -1107,14 +1150,11 @@
         },
         en: {
           fullscreen: 'Fullscreen', pause: 'Pause', stamina: 'STAMINA', start: 'Start',
-          settings: 'Settings', phaseNote: 'Stage 7 · Polish — first-person hands, footprints, environmental audio and performance',
+          settings: 'Settings',
           rotateHint: 'Best played in landscape',
           gameTitle: 'NIVARIS', tagline: '“When the world disappears, survival has only just begun.”', docTitle: 'NIVARIS',
           qLow: 'Low', qMed: 'Med', qHigh: 'High', drawCalls: 'Draw calls', fpsLabel: 'FPS',
           useBtn: 'Use', jumpBtn: 'Jump', runBtn: 'Run', crouchBtn: 'Crouch', fishTitle: 'Ice Fishing',
-          hsBtn: '📲 Home Screen', hsTitle: '📲 Add to Home Screen',
-          hsSteps: 'Open this page in Safari → Share → Add to Home Screen → launch from the home-screen icon to play fullscreen.',
-          hsWechat: 'Coming from WeChat? Tap “…” → Open in Safari first, then follow the steps above.',
           fsNote: 'Fullscreen on iPhone: WeChat’s in-app browser can’t go fullscreen. Tap “…” → Open in Safari → Share → Add to Home Screen, then launch the game from the home-screen icon.',
           createdBy: 'Created by David Lysander',
           backpack: 'Backpack', bpTitle: 'Backpack', bpEmpty: 'No catch yet — go catch a fish first.',
@@ -1130,8 +1170,8 @@
           openDoor: 'Open the cabin door', closeDoor: 'Close the cabin door',
           keyHint: 'E', enteredCabin: 'You step inside the cabin', leftCabin: 'You leave the cabin',
           autoLowered: 'Low frame rate — quality lowered automatically',
-          helpDesktop: 'WASD move · Mouse look · Shift sprint · Ctrl crouch · Space jump · E interact · F bait · 1/2/3 weapons · 4 stone · 5 decoy meat · 6 flare · 7 flare gun · 8 set trap · 9 wooden spear · B backpack/crafting · M map · N notes · Left click attack · Esc pause',
-          helpTouch: 'Left stick move · Drag right side to look · Buttons: sprint / crouch / jump / use · Weapon bar to switch · Tool bar: stone / decoy / flare / flare gun / trap / spear · Craft from the backpack · Top-right buttons open the map and notes · Attack button to strike',
+          helpDesktop: 'WASD move · Mouse look · Shift sprint · Ctrl crouch · Space jump · E interact · F bait · 1/2/3 weapons · Click the weapon button to pick weapons and tools (stone / decoy / flare / flare gun / trap / wooden spear) in the wheel, then attack to use · B backpack/crafting · M map · N notes · Left click attack · Esc pause',
+          helpTouch: 'Left stick move · Drag right side to look · Buttons: sprint / crouch / jump / use · Tap the weapon button to open the wheel — weapons and tools (stone / decoy / flare / flare gun / trap / spear) are all picked there, then tap Attack to use · Craft from the backpack · Top-right buttons open the map and notes · Attack button to strike',
           sprintHint: 'Out of stamina — catch your breath',
           fishDrill: 'Drill an ice hole', fishCast: 'Cast the line', fishReelIn: 'Reel in', fishStrike: 'Strike! Fish on!',
           fishDrilling: 'Drilling the ice…', fishWaiting: 'Line in. Waiting for a bite…', fishBite: 'A bite! Strike now!',
@@ -1196,6 +1236,7 @@
           itemBandage: 'Bandage', itemAntibiotics: 'Antibiotics', itemHerbTea: 'Herbal tea', itemCloth: 'Cloth', itemThread: 'Thread',
           useBandage: 'Apply bandage', useAntibiotics: 'Take antibiotics', drinkTea: 'Drink herbal tea',
           noBandage: 'No bandages left', noAntibiotics: 'No antibiotics left', noTea: 'No herbal tea left',
+          noBandageNeed: 'No injury needs a bandage right now', noAntibioticsNeed: 'No infection — antibiotics not needed',
           treatedOk: 'Treated', teaOk: 'You drink the herbal tea and feel better',
           layerInner: 'Inner · Thermal base layer', layerMid: 'Mid · Wool sweater', layerOuter: 'Outer · Windproof shell',
           clothWarmth: 'Warmth', clothWind: 'Windproof', clothWet: 'Wet', clothCond: 'Condition',
@@ -1284,8 +1325,8 @@
           aboutWorld1: 'Frostfall Valley is small, but it holds everything. Home is the lakeside camp: the cabin, the woodpile, the stove and the frozen lake. Five regions lead out from it, each with its own temper — the pine forest, with the ranger’s cabin deep in the trees; the mountain trail, climbing to the halfway shelter and the summit cairn; the abandoned settlement, its empty houses, general store and a pickup that never left; the hunting grounds, the hunter’s cabin and tracks everywhere; and the abandoned research station — main lab, dormitory and generator room, its aurora logs still open on the desk.',
           aboutWorld2: 'Every place keeps the notes of those who came before: the ranger’s last shift, the hunter’s rules of the grounds, the settlement’s notes and ledger, and the station’s records of an aurora growing stranger year by year. Read them all, and you will learn why this valley emptied — and what really happened on the nights the aurora burned until dawn.',
           aboutCtrlH: 'Controls', aboutCtrlDeskH: 'On a computer', aboutCtrlTouchH: 'On a phone',
-          aboutCtrlDesk: 'WASD to move, mouse to look (click the screen to lock the pointer) · Shift sprint · Ctrl crouch · Space jump · E interact (doors, searching, gathering, harvesting, reading) · F change bait · Left mouse button attack · 1 / 2 / 3 switch weapon · 4 – 9 use tools: stone, decoy, flare, flare gun, trap, wooden spear · B backpack & crafting · M map · N notes · Esc pause',
-          aboutCtrlTouch: 'Left stick to move, drag on the right side of the screen to look · Right-side buttons: sprint, crouch, jump, interact, attack · Tap the weapon bar at the top to switch weapons, and the tool bar for the stone, decoy, flare, flare gun, trap and wooden spear · Tap the top-right buttons for the backpack (crafting lives inside it), the map, the journal and the pause menu',
+          aboutCtrlDesk: 'WASD to move, mouse to look (click the screen to lock the pointer) · Shift sprint · Ctrl crouch · Space jump · E interact (doors, searching, gathering, harvesting, reading) · F change bait · Left mouse button attack · 1 / 2 / 3 switch weapon · Click the weapon button to open the wheel — tools (stone, decoy, flare, flare gun, trap, wooden spear) are picked in the wheel too, then left-click to use · B backpack & crafting · M map · N notes · Esc pause',
+          aboutCtrlTouch: 'Left stick to move, drag on the right side of the screen to look · Right-side buttons: sprint, crouch, jump, interact, attack · Tap the weapon button beside Attack to open the wheel — weapons and tools (stone, decoy, flare, flare gun, trap and wooden spear) are all picked there, then tap Attack to use · Tap the top-right buttons for the backpack (crafting lives inside it), the map, the journal and the pause menu',
           diffTitle: 'Choose difficulty', diffLabel: 'Difficulty',
           diffEasyName: 'FIRST SNOW', diffEasyDesc: 'Forgiving weather, less aggressive wildlife, and more supplies. A gentler way to learn the valley.',
           diffNormalName: 'SNOWSTORM', diffNormalDesc: 'The valley as it is meant to be: weather, wildlife and supplies all in balance.',
@@ -1297,8 +1338,13 @@
           itemCharcoal: 'Charcoal', mapSurvey: 'Mark position with charcoal', mapSurveyed: 'Position marked on the map',
           mapNoCharcoal: 'No charcoal left — burn some from firewood at a fire',
           mapZoomIn: 'Zoom in', mapZoomOut: 'Zoom out',
-          mapHint: 'The whole map is complete from the very start: all six regions, the terrain and every landmark are already drawn on it. Pinch, tap the +/− buttons or scroll the mouse wheel to zoom; drag to pan. Surveying with charcoal marks the spot where you stand.',
-          mapYou: 'You', journalCount: 'Collected', journalUnknown: 'A note not yet found',
+          mapHint: 'The whole map is complete from the very start: all six regions, the terrain and every landmark are already drawn on it. The gold house is your home. Your marker carries a beam of light — the bright end is the way you are facing. Tap anywhere on the map to set a waypoint: the map draws the route, and back in the game the top of the screen keeps pointing at it with its direction and distance. Pinch, tap the +/− buttons or scroll the mouse wheel to zoom; drag to pan. Surveying with charcoal marks the spot where you stand.',
+          mapYou: 'You', mapHome: 'HOME', mapWaypoint: 'Waypoint',
+          mapNavNone: 'No waypoint yet — tap anywhere on the map to set one.',
+          mapNavSet: 'Waypoint set', mapNavCleared: 'Waypoint cleared', mapNavClear: 'Clear waypoint',
+          navArrived: 'Waypoint reached', distUnit: 'm',
+          navDirN: 'N', navDirNE: 'NE', navDirE: 'E', navDirSE: 'SE',
+          navDirS: 'S', navDirSW: 'SW', navDirW: 'W', navDirNW: 'NW', journalCount: 'Collected', journalUnknown: 'A note not yet found',
           journalHint: 'Notes left across the valley — each one you read is kept here. They never tell the whole story, only the traces of the people who lived it.',
           noteFound: 'Note collected',
           deathTitle: 'You went down in the snow', deathDays: 'You survived', deathDaysUnit: 'days in the valley',
@@ -1390,7 +1436,7 @@
           moveX: 0, moveZ: 0,          // strafe / forward, -1..1
           lookDX: 0, lookDY: 0,        // accumulated look deltas (px)
           sprint: false, crouch: false, interactHeld: false,
-          jumpPressed: false, interactPressed: false, pausePressed: false, attackPressed: false, slotPressed: 0, toolPressed: 0
+          jumpPressed: false, interactPressed: false, pausePressed: false, attackPressed: false, slotPressed: 0
         },
         keys: {},
         joy: { active: false, id: -1, x: 0, y: 0 },
@@ -1401,16 +1447,16 @@
           return d;
         },
         consumePresses: function () {
-          var p = { jump: this.actions.jumpPressed, interact: this.actions.interactPressed, pause: this.actions.pausePressed, attack: this.actions.attackPressed, slot: this.actions.slotPressed, tool: this.actions.toolPressed };
+          var p = { jump: this.actions.jumpPressed, interact: this.actions.interactPressed, pause: this.actions.pausePressed, attack: this.actions.attackPressed, slot: this.actions.slotPressed };
           this.actions.jumpPressed = false; this.actions.interactPressed = false; this.actions.pausePressed = false;
-          this.actions.attackPressed = false; this.actions.slotPressed = 0; this.actions.toolPressed = 0;
+          this.actions.attackPressed = false; this.actions.slotPressed = 0;
           return p;
         },
         reset: function () {
           this.keys = {};
           this.actions.moveX = 0; this.actions.moveZ = 0;
           this.actions.sprint = false; this.actions.crouch = false; this.actions.interactHeld = false;
-          this.actions.attackPressed = false; this.actions.slotPressed = 0; this.actions.toolPressed = 0;
+          this.actions.attackPressed = false; this.actions.slotPressed = 0;
           this.joy.active = false; this.joy.x = 0; this.joy.y = 0;
         }
       };
@@ -1481,8 +1527,11 @@
         // field stays only so existing saves keep loading untouched.
         // surveyMark is where a charcoal survey last marked the
         // player's position on the (always complete) map, or null.
+        // waypoint is the navigation target set by tapping the map
+        // (Stage G follow-up), or null: the map draws the route to
+        // it and the HUD keeps an arrow + distance pointing at it.
         difficulty: 'normal', permadeath: false,
-        notesRead: {}, mapCells: {}, surveyMark: null, mapOpen: false, journalOpen: false,
+        notesRead: {}, mapCells: {}, surveyMark: null, waypoint: null, mapOpen: false, journalOpen: false,
         // Layered clothing (see the clothing block): per layer, warmth
         // and windproof ratings plus live wet (0-100) and damage
         // (0-100, higher = more torn up). Effective insulation feeds
@@ -3587,6 +3636,35 @@
         showToast(Settings.t('treatedOk'));
         saveBackpack(); refreshPack(); refreshStatus();
       }
+      /* Entry points for the backpack medical rows and the HUD warning
+         strip. Root cause of the "bandage cannot be used" report: the
+         treatments above were only reachable from the afflictions
+         section at the very bottom of the backpack panel, while the
+         bandage / antibiotics / tea rows in the item list were plain
+         text with no button at all — the player could see 绷带 ×4,
+         tap the row, and nothing happened. These helpers pick the
+         treatment target from the live afflictions (bleeding first:
+         it is the lethal one and the one the warning names) and say
+         why when there is nothing to treat, instead of failing
+         silently like useBandage / useAntibiotics do. */
+      function bandageTarget() {
+        var A = player.state.afflictions;
+        if (A.bleeding) return 'bleeding';
+        if (A.sprainAnkle) return 'sprainAnkle';
+        if (A.sprainWrist) return 'sprainWrist';
+        if (A.brokenRib) return 'brokenRib';
+        return null;
+      }
+      function useBandageAuto() {
+        if (WorldState.pack.bandage <= 0) { showToast(Settings.t('noBandage')); return; }
+        var t = bandageTarget();
+        if (!t) { showToast(Settings.t('noBandageNeed')); return; }
+        useBandage(t);
+      }
+      function useAntibioticsBtn() {
+        if (!player.state.afflictions.infection) { showToast(Settings.t('noAntibioticsNeed')); return; }
+        useAntibiotics();
+      }
       function useAntibiotics() {
         var P = WorldState.pack, A = player.state.afflictions;
         if (!A.infection) return;
@@ -3794,34 +3872,121 @@
         var tail = box(0.09, 0.09, 0.5, wd, 0, 0.78, -0.78, g, false); tail.rotation.x = 0.6;
         var legs = [];
         var legGeo = new THREE.CylinderGeometry(0.05, 0.045, 0.55, 6);
+        legGeo.translate(0, -0.275, 0);   // origin at the hip, so the leg swings from the top and the foot meets the snow
         [[-0.16, 0.38], [0.16, 0.38], [-0.16, -0.38], [0.16, -0.38]].forEach(function (p) {
-          var leg = new THREE.Mesh(legGeo, wd); leg.position.set(p[0], 0.28, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
+          var leg = new THREE.Mesh(legGeo, wd); leg.position.set(p[0], 0.55, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
         });
         g.userData.legs = legs;
+        // Stage G follow-up (animal scale): raw model stood 0.94 m at
+        // the back; a real grey wolf's shoulder is 0.66-0.86 m. x0.85
+        // puts the shoulder at ~0.80 m against the 1.62 m eye height.
+        g.scale.setScalar(0.85);
         return g;
       }
       function buildRabbit() {
-        var fur = new THREE.MeshStandardMaterial({ color: 0xcfd4d8, roughness: 1 });
+        // Stage G follow-up (rabbit remodel): the old rabbit was a
+        // sphere on no legs at all — two thin ear sticks on a blob,
+        // and its belly never came within ~3 cm of the snow, so it
+        // read as a floating ball. This rebuild keeps the low-poly
+        // language (spheres + boxes, flat standard materials, no new
+        // assets) but gives it the silhouette a rabbit actually has,
+        // built in group space with y=0 exactly at the snow:
+        //   - a low, elongated body carried on visible legs, belly
+        //     just clear of the ground;
+        //   - big hind thighs and LONG HIND FEET planted flat on the
+        //     snow beside the body (the part that sells "rabbit" at
+        //     a glance), plus two slim front legs with flat feet;
+        //   - a distinct head with a muzzle, dark nose, dark eyes
+        //     and two LONG ears (wide enough to read, with a pale
+        //     pink inner ear) on pivots so the hop can flop them;
+        //   - a round white tail puff at the rear.
+        // Front legs and ears are pivot groups (origin at the
+        // shoulder / ear base) so updateRabbit can pose the hop;
+        // the pivots are stashed in userData.rabbit, and the front
+        // pivots double as userData.legs for the shared animLegs.
+        var fur = new THREE.MeshStandardMaterial({ color: 0xd3d8db, roughness: 1 });
+        var furShade = new THREE.MeshStandardMaterial({ color: 0xb4bcc1, roughness: 1 });
+        var furWhite = new THREE.MeshStandardMaterial({ color: 0xf4f6f7, roughness: 1 });
+        var earInner = new THREE.MeshStandardMaterial({ color: 0xd9a49c, roughness: 1 });
+        var darkMat = new THREE.MeshStandardMaterial({ color: 0x211d1a, roughness: 0.6 });
+        var noseMat = new THREE.MeshStandardMaterial({ color: 0x7d4b47, roughness: 0.7 });
         var g = new THREE.Group();
+        // body: low ellipsoid, bottom ~0.06 above the snow in group
+        // space (the legs and feet below fill that gap visually)
         var body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), fur);
-        body.scale.set(0.85, 0.8, 1.15); body.position.y = 0.3; body.castShadow = true; g.add(body);
-        var head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), fur);
-        head.position.set(0, 0.44, 0.26); head.castShadow = true; g.add(head);
-        var earGeo = new THREE.BoxGeometry(0.05, 0.3, 0.02);
-        var a1 = new THREE.Mesh(earGeo, fur); a1.position.set(-0.06, 0.72, 0.24); a1.rotation.x = -0.15; g.add(a1);
-        var a2 = a1.clone(); a2.position.x = 0.06; g.add(a2);
-        var tail = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), fur); tail.position.set(0, 0.36, -0.3); g.add(tail);
+        body.scale.set(0.88, 0.82, 1.2); body.position.set(0, 0.27, -0.02); body.castShadow = true; g.add(body);
+        // chest, a touch higher and forward of the body mass
+        var chest = new THREE.Mesh(new THREE.SphereGeometry(0.19, 9, 7), fur);
+        chest.scale.set(0.9, 1, 1); chest.position.set(0, 0.29, 0.17); chest.castShadow = true; g.add(chest);
+        // hind thighs: the big rounded haunches at the rear sides
+        var thighGeo = new THREE.SphereGeometry(0.16, 9, 7);
+        [-1, 1].forEach(function (s) {
+          var th = new THREE.Mesh(thighGeo, furShade);
+          th.scale.set(0.72, 1.05, 1.25); th.position.set(s * 0.155, 0.19, -0.1); th.castShadow = true; g.add(th);
+        });
+        // long hind feet, soles flat on y=0, toes pointing forward
+        // alongside the body — unmistakably a rabbit's feet
+        [-1, 1].forEach(function (s) {
+          box(0.09, 0.05, 0.32, furWhite, s * 0.14, 0.025, 0.03, g);
+        });
+        // front legs: shoulder pivots at y 0.20, leg + flat foot
+        // hanging to exactly y=0
+        var frontLegs = [];
+        var fLegGeo = new THREE.CylinderGeometry(0.034, 0.03, 0.17, 6);
+        [-1, 1].forEach(function (s) {
+          var piv = new THREE.Group(); piv.position.set(s * 0.09, 0.2, 0.19); g.add(piv);
+          var leg = new THREE.Mesh(fLegGeo, fur); leg.position.y = -0.085; leg.castShadow = true; piv.add(leg);
+          var foot = box(0.07, 0.04, 0.15, furWhite, 0, -0.18, 0.03, piv);
+          foot.castShadow = false;
+          frontLegs.push(piv);
+        });
+        // head group: skull, muzzle, nose, eyes, ear pivots
+        var headG = new THREE.Group(); headG.position.set(0, 0.43, 0.31); g.add(headG);
+        var skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), fur);
+        skull.scale.set(0.92, 0.95, 1.02); skull.castShadow = true; headG.add(skull);
+        var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), furWhite);
+        muzzle.scale.set(1, 0.72, 1.15); muzzle.position.set(0, -0.035, 0.1); headG.add(muzzle);
+        var nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), noseMat);
+        nose.scale.set(1.25, 0.7, 0.7); nose.position.set(0, -0.005, 0.2); headG.add(nose);
+        var eyeGeo = new THREE.SphereGeometry(0.027, 6, 6);
+        [-1, 1].forEach(function (s) {
+          var ey = new THREE.Mesh(eyeGeo, darkMat); ey.position.set(s * 0.088, 0.045, 0.095); headG.add(ey);
+        });
+        // long ears on base pivots: outer ear + pale inner ear,
+        // standing tall with a slight backward lean
+        var ears = [];
+        var earGeo = new THREE.BoxGeometry(0.078, 0.37, 0.026);
+        var earInGeo = new THREE.BoxGeometry(0.042, 0.27, 0.01);
+        [-1, 1].forEach(function (s) {
+          var piv = new THREE.Group(); piv.position.set(s * 0.058, 0.11, -0.015); piv.rotation.x = -0.14; piv.rotation.z = s * 0.07; headG.add(piv);
+          var ear = new THREE.Mesh(earGeo, fur); ear.position.y = 0.185; ear.castShadow = true; piv.add(ear);
+          var inner = new THREE.Mesh(earInGeo, earInner); inner.position.set(0, 0.17, 0.017); piv.add(inner);
+          ears.push(piv);
+        });
+        // tail: a round white puff riding high at the rear
+        var tail = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), furWhite);
+        tail.position.set(0, 0.31, -0.335); tail.castShadow = true; g.add(tail);
+        g.userData.legs = frontLegs;
+        g.userData.rabbit = { frontLegs: frontLegs, ears: ears, head: headG, earBaseX: -0.14 };
+        // Stage G follow-up (animal scale): keep the follow-up 12
+        // x0.5 — back ~0.24 m, ear tips ~0.46 m, a hare's size.
+        g.scale.setScalar(0.5);
         return g;
       }
       /* ---- Stage C species table: health, harvest yield & time,
          melee/gun hit radius, and the live-population cap per species.
-         All balance lives here, not scattered through the AI code. -- */
+         All balance lives here, not scattered through the AI code.
+         Stage G follow-up (animal scale): hitR was scaled by the same
+         factor as each model (wolf/deer x0.85, rabbit x0.5, bear
+         x0.8, moose x0.82) so the hit radius still matches the
+         visible body; hp, meat, pelt, harvest time and caps are
+         unchanged. -- */
       var SPECIES = {
-        wolf:   { hp: 60,  meat: 2, pelt: 1, harvestT: 6,  hitR: 0.85, cap: 3 },
-        rabbit: { hp: 20,  meat: 1, pelt: 0, harvestT: 3,  hitR: 0.5,  cap: 4 },
-        deer:   { hp: 45,  meat: 3, pelt: 1, harvestT: 8,  hitR: 0.8,  cap: 3 },
-        bear:   { hp: 170, meat: 5, pelt: 2, harvestT: 12, hitR: 1.15, cap: 1 },
-        moose:  { hp: 120, meat: 4, pelt: 1, harvestT: 10, hitR: 1.0,  cap: 2 }
+        wolf:   { hp: 60,  meat: 2, pelt: 1, harvestT: 6,  hitR: 0.72, cap: 3 },
+        rabbit: { hp: 20,  meat: 1, pelt: 0, harvestT: 3,  hitR: 0.25, cap: 4 },
+        deer:   { hp: 45,  meat: 3, pelt: 1, harvestT: 8,  hitR: 0.68, cap: 3 },
+        bear:   { hp: 170, meat: 5, pelt: 2, harvestT: 12, hitR: 0.92, cap: 1 },
+        moose:  { hp: 120, meat: 4, pelt: 1, harvestT: 10, hitR: 0.82, cap: 2 }
       };
       function spNameKey(type) { return 'sp' + type.charAt(0).toUpperCase() + type.slice(1); }
       var deerMatBase = new THREE.MeshStandardMaterial({ color: 0xa8895c, roughness: 0.95 });
@@ -3842,10 +4007,16 @@
         var tail = box(0.14, 0.2, 0.06, dl, 0, 1.12, -0.55, g, false); tail.rotation.x = 0.5;
         var legs = [];
         var legGeo = new THREE.CylinderGeometry(0.035, 0.03, 0.75, 6);
+        legGeo.translate(0, -0.375, 0);   // hip-pivot, foot lands on the snow
         [[-0.15, 0.38], [0.15, 0.38], [-0.15, -0.38], [0.15, -0.38]].forEach(function (p) {
-          var leg = new THREE.Mesh(legGeo, dd); leg.position.set(p[0], 0.38, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
+          var leg = new THREE.Mesh(legGeo, dd); leg.position.set(p[0], 0.75, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
         });
         g.userData.legs = legs;
+        // Stage G follow-up (animal scale): raw shoulder was 1.22 m
+        // with the head at 1.71 m — above the player's eye line. x0.85
+        // puts the shoulder at ~1.04 m, head ~1.45 m, antler tips
+        // ~1.76 m: a real deer's proportions.
+        g.scale.setScalar(0.85);
         return g;
       }
       var bearMatBase = new THREE.MeshStandardMaterial({ color: 0x4f3d2a, roughness: 1 });
@@ -3865,10 +4036,16 @@
         var ey2 = ey1.clone(); ey2.position.x = 0.13; g.add(ey2);
         var legs = [];
         var legGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.6, 6);
+        legGeo.translate(0, -0.3, 0);   // hip-pivot, foot lands on the snow
         [[-0.3, 0.5], [0.3, 0.5], [-0.3, -0.5], [0.3, -0.5]].forEach(function (p) {
-          var leg = new THREE.Mesh(legGeo, bd); leg.position.set(p[0], 0.3, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
+          var leg = new THREE.Mesh(legGeo, bd); leg.position.set(p[0], 0.6, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
         });
         g.userData.legs = legs;
+        // Stage G follow-up (animal scale): raw back was 1.40 m with
+        // the shoulder hump at 1.56 m. A brown bear on all fours
+        // stands 1.0-1.3 m at the shoulder; x0.8 gives back ~1.12 m,
+        // hump ~1.25 m — still the valley's heavyweight, not a wall.
+        g.scale.setScalar(0.8);
         return g;
       }
       var mooseMatBase = new THREE.MeshStandardMaterial({ color: 0x66503a, roughness: 1 });
@@ -3887,10 +4064,17 @@
         });
         var legs = [];
         var legGeo = new THREE.CylinderGeometry(0.055, 0.045, 1.05, 6);
+        legGeo.translate(0, -0.525, 0);   // hip-pivot, foot lands on the snow
         [[-0.26, 0.55], [0.26, 0.55], [-0.26, -0.55], [0.26, -0.55]].forEach(function (p) {
-          var leg = new THREE.Mesh(legGeo, md); leg.position.set(p[0], 0.52, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
+          var leg = new THREE.Mesh(legGeo, md); leg.position.set(p[0], 1.05, p[1]); leg.castShadow = true; g.add(leg); legs.push(leg);
         });
         g.userData.legs = legs;
+        // Stage G follow-up (animal scale): raw shoulder was 1.93 m,
+        // head 2.20 m, antlers ~2.33 m — it filled the whole screen
+        // like a building. x0.82 keeps the moose the largest animal
+        // (shoulder ~1.58 m, head ~1.80 m, antlers ~1.91 m, inside
+        // the real 1.4-2.0 m shoulder range) without towering.
+        g.scale.setScalar(0.82);
         return g;
       }
       /* One small bird model serves both the ambient songbird flock
@@ -3915,7 +4099,12 @@
       }
       function animLegs(a) {
         var legs = a.group.userData.legs; if (!legs) return;
-        for (var i = 0; i < legs.length; i++) legs[i].rotation.x = Math.sin(a.phase + (i % 2) * Math.PI) * 0.5;
+        // Diagonal pairs move together (front-left with rear-right):
+        // a trot, the gait a four-legged body actually walks with.
+        // Legs are built with the pivot at the hip, so the swing
+        // lifts each foot clear and sets it back down on the snow
+        // instead of seesawing around the leg's midpoint.
+        for (var i = 0; i < legs.length; i++) legs[i].rotation.x = Math.sin(a.phase + ((i === 0 || i === 3) ? 0 : Math.PI)) * 0.5;
       }
       /* Shared steering helpers (the gamedev-pathing split: a cheap
          per-frame steer toward a point; goals are re-picked only on a
@@ -3965,7 +4154,12 @@
               stuck indoors whatever pushed it there (a tunnelling
               step, a knockback, a spawn edge case).
          Dead animals are skipped: a carcass stays where it fell.   */
-      var ANIMAL_R = { rabbit: 0.26, deer: 0.42, wolf: 0.42, bear: 0.6, moose: 0.58 };
+      // Stage G follow-up (animal scale): collision radii scaled by
+      // the same per-species factor as the models, so the body that
+      // collides is the body you see. AIM_H is each species' scaled
+      // body-centre height, used as the gun raycast's aim point.
+      var ANIMAL_R = { rabbit: 0.13, deer: 0.36, wolf: 0.36, bear: 0.48, moose: 0.48 };
+      var ANIMAL_AIM_H = { rabbit: 0.15, deer: 0.81, wolf: 0.58, bear: 0.76, moose: 1.19 };
       function resolveAnimal(a) {
         if (a.dead) return;
         var g = a.group, R = ANIMAL_R[a.type] || 0.4, i, c;
@@ -4241,8 +4435,12 @@
       function updateRabbit(dt, st, a, night) {
         var g = a.group;
         if (a.state === 'caught') {
-          // alive in the trap: small frantic shakes, going nowhere
+          // alive in the trap: small frantic shakes, going nowhere —
+          // but still standing on the snow, not hovering in the jaws
           g.rotation.z = Math.sin(WorldState.elapsed * 26 + a.phase) * 0.14;
+          g.rotation.x = 0;
+          g.scale.set(0.5, 0.5, 0.5);
+          g.position.y = groundHeight(g.position.x, g.position.z);
           return;
         }
         g.rotation.z = 0;
@@ -4259,7 +4457,7 @@
           if (dist < fleeR) a.state = 'flee';
           else if (a.stateT <= 0) a.state = 'wander';
         }
-        var mvx = 0, mvz = 0, speed = 0;
+        var mvx = 0, mvz = 0, speed = 0, moving = false;
         if (a.state === 'flee') {
           mvx = -dx / (dist || 1); mvz = -dz / (dist || 1);
           var px = -mvz, pz = mvx, zz = Math.sin(WorldState.elapsed * 3.4 + a.phase) * 0.65;
@@ -4277,7 +4475,7 @@
             if (tr && Math.random() < 0.55) { a.tx = tr.x; a.tz = tr.z; }
             else pickWanderTarget(a, 7, false);
           }
-          moveToward(a, a.tx, a.tz, 1.15, dt);
+          if (moveToward(a, a.tx, a.tz, 1.15, dt) > 0.15) moving = true;
           var tr2 = nearestTrapPos(g.position.x, g.position.z, 0.95, true);
           if (tr2) {
             tr2.caught = a; a.caught = tr2; a.state = 'caught';
@@ -4290,8 +4488,34 @@
           g.position.z += mvz * speed * dt;
           faceToward(g, mvx, mvz, dt);
           a.phase += dt * (speed > 2 ? 11 : 7);
+          moving = true;
         }
-        g.position.y = groundHeight(g.position.x, g.position.z) + (a.state === 'hide' ? 0.02 : Math.abs(Math.sin(a.phase)) * (speed > 0.5 ? 0.16 : 0.03));
+        // Stage G follow-up (rabbit remodel): the HOP. The old code
+        // added |sin(phase)| * 0.03 even at a standstill, so the
+        // legless blob hovered permanently. Now the group origin is
+        // the snow itself: lift is exactly 0 whenever the rabbit is
+        // not moving, and while it moves the lift follows the hop
+        // cycle — feet planted at each footfall (lift 0), airborne
+        // only mid-bound. Hiding presses the body flat (squashed
+        // scale, ears folded back) with no lift at all.
+        var hiding = a.state === 'hide';
+        g.scale.set(0.5, hiding ? 0.41 : 0.5, 0.5);
+        var cyc = Math.abs(Math.sin(a.phase));   // 0 at footfall, 1 at the top of the bound
+        var lift = moving ? (a.state === 'flee' ? 0.11 : 0.05) * cyc : 0;
+        g.position.y = groundHeight(g.position.x, g.position.z) + lift;
+        var rp = g.userData.rabbit;
+        if (rp) {
+          // body pitch over the bound, front legs reaching at the
+          // landing and tucking in the air, ears flopping a beat
+          // behind the body, a small head bob — all on the hop's
+          // own period (pi in phase), so nothing fights the cycle
+          g.rotation.x = moving ? -0.12 * Math.cos(2 * a.phase) * (a.state === 'flee' ? 1 : 0.7) : 0;
+          var earX = rp.earBaseX + (hiding ? -0.85 : moving ? 0.22 * Math.cos(2 * a.phase - 1.2) : Math.sin(WorldState.elapsed * 1.6 + a.phase) * 0.045);
+          for (var ei = 0; ei < rp.ears.length; ei++) rp.ears[ei].rotation.x = earX;
+          var fLegX = hiding ? 0.35 : moving ? 0.6 * cyc - 0.15 * (1 - cyc) : 0;
+          for (var fi2 = 0; fi2 < rp.frontLegs.length; fi2++) rp.frontLegs[fi2].rotation.x = fLegX;
+          rp.head.position.y = 0.43 + (moving ? 0.015 * Math.sin(2 * a.phase) : Math.sin(WorldState.elapsed * 2.1 + a.phase) * 0.006);
+        }
         trackStep(a);
       }
       function updateDeer(dt, st, a) {
@@ -4914,11 +5138,16 @@
           if (sp.pelt > 0) msg += ' · ' + Settings.t('itemPelt') + ' ×' + sp.pelt;
           showToast(msg);
           AudioSys.blip(420, 0.12, 0.07, 'triangle');
-          saveBackpack(); refreshPack(); refreshToolBar();
+          saveBackpack(); refreshPack(); refreshWeaponBar();
         }
       }
 
-      /* ---- the tool bar: stones / decoy / flare / flare gun / trap - */
+      /* ---- the tools: stones / decoy / flare / flare gun / trap /
+         wooden spear. Stage G follow-up: these used to fire straight
+         from a centre tool bar; the bar is gone and the tools now live
+         in the weapon wheel — picking one there makes it the active
+         item and ATTACK calls useTool with the same numbers as ever
+         (1 stone, 2 decoy, 3 flare, 4 flare gun, 5 trap, 6 spear). -- */
       var toolCd = 0;
       function useTool(n, st) {
         if (WorldState.barrel.carried) { barrelHandsFullHint(); return; }   // hands full of barrel
@@ -4951,29 +5180,21 @@
           showToast(Settings.t('spearThrown'));
           saveBackpack(); refreshPack();
         }
-        refreshToolBar();
+        refreshWeaponBar();
       }
-      function setToolBtn(id, key, count, off) {
-        var el = $(id); if (!el) return;
-        el.textContent = Settings.t(key) + ' ' + count;
-        el.classList.toggle('off', !!off);
-      }
-      function refreshToolBar() {
-        var P = WorldState.pack;
-        setToolBtn('btn-t-stone', 'toolStone', '∞', false);
-        setToolBtn('btn-t-decoy', 'toolDecoy', '×' + P.rawMeat, P.rawMeat <= 0);
-        setToolBtn('btn-t-flare', 'toolFlare', '×' + P.flare, P.flare <= 0);
-        setToolBtn('btn-t-flaregun', 'toolFlareGun', '×' + P.flareRounds, P.flareRounds <= 0);
-        setToolBtn('btn-t-trap', 'toolTrap', '×' + P.trap, P.trap <= 0);
-        setToolBtn('btn-t-spear', 'toolSpear', '×' + P.woodSpear, P.woodSpear <= 0);
-      }
+      /* refreshToolBar / setToolBtn are gone with the centre bar: the
+         wheel options and the weapon button now carry the tool counts,
+         and refreshWeaponBar (weapons section) renders them. */
 
       /* ---- crows: circling crows mark carrion and supply crates ---- */
       var crowGroups = [];
       function buildCrowGroup() {
         var g = new THREE.Group();
         var crows = [];
-        for (var i = 0; i < 2; i++) { var c = buildBird(0x1e2126, 1.5); g.add(c); crows.push(c); }
+        // Stage G follow-up (animal scale): crow at 0.9 — the raw 1.5
+        // made a ~0.72 m body with a ~1.7 m wingspan; a real crow is
+        // ~0.45 m long with a ~0.9-1.0 m span.
+        for (var i = 0; i < 2; i++) { var c = buildBird(0x1e2126, 0.9); g.add(c); crows.push(c); }
         g.visible = false;
         scene.add(g);
         return { group: g, crows: crows, ang: Math.random() * 6, cawT: 3 + Math.random() * 6 };
@@ -5011,7 +5232,9 @@
         var g = new THREE.Group();
         var birds = [];
         for (var i = 0; i < 7; i++) {
-          var b = buildBird(0xe8ecf0, 0.8);
+          // Stage G follow-up (animal scale): songbirds at 0.45 (was
+          // 0.8, a ~0.38 m body); a real small songbird is ~0.2 m.
+          var b = buildBird(0xe8ecf0, 0.45);
           g.add(b);
           birds.push({ m: b, r: 1.6 + Math.random() * 3.4, h: Math.random() * 1.6, sp: 0.7 + Math.random() * 0.5, ph: Math.random() * 6 });
         }
@@ -5522,7 +5745,7 @@
             showToast(Settings.t('craftDone') + ': ' + Settings.t(r.nameKey));
           }
           AudioSys.blip(540, 0.1, 0.06, 'triangle');
-          saveBackpack(); refreshPack(); refreshToolBar();
+          saveBackpack(); refreshPack(); refreshWeaponBar();
         });
       }
       function toggleCraft(open) {
@@ -6325,9 +6548,23 @@
          (centred on the cursor). The static terrain base is
          pre-rendered ONCE to an offscreen canvas at 2x, so every
          redraw is a single drawImage plus a handful of marks —
-         dragging and pinching stay cheap on an iPhone 13, and the
-         canvas is still only painted on open / view change, never
-         per frame.                                                */
+         dragging and pinching stay cheap on an iPhone 13. While the
+         map is open the HUD tick redraws it a few times a second,
+         so the player marker below stays LIVE.
+
+         NAVIGATION (Stage G follow-up, Street Ledger style): the
+         player's marker is no longer a bare dot — it carries a
+         heading cone (a soft wedge of light) that rotates with the
+         view direction (player.state.yaw), so facing reads at a
+         glance. The Lakeside Camp cabin — home — is drawn as its
+         own gold house glyph labelled 家 / HOME, distinct from the
+         generic brown buildings. Tapping the map (a tap, not a
+         drag) sets a navigation waypoint: the map draws a dashed
+         route line to it, a readout under the canvas gives its
+         compass direction + distance, and back in the game the
+         #nav-hint strip keeps an arrow, direction and distance
+         pointing at it until the player arrives (within 3 m) or
+         clears it. The waypoint rides the save with surveyMark.  */
       var MAP_EXT = 84, MAP_CELL = 7, MAP_GRID = 24;
       var MAP_ZOOM_MIN = 1, MAP_ZOOM_MAX = 4;
       var mapView = { z: 1, cx: 0, cy: 0 };
@@ -6427,7 +6664,27 @@
           ctx.fillStyle = '#8a6a44';
           ctx.fillRect(p.x - bw / 2, p.y - bh / 2 - bh * 0.35, bw, bh * 0.4);
         }
-        drawBuilding(CABIN.x, CABIN.z);
+        // HOME gets its own marker: a gold house glyph, labelled —
+        // never the generic brown building block (Stage G follow-up).
+        (function drawHome() {
+          var p = toPx(CABIN.x, CABIN.z);
+          if (!onView(p, 30)) return;
+          var s = Math.max(9, Math.min(20, ppw * 2.1));
+          ctx.beginPath();
+          ctx.moveTo(p.x - s * 0.62, p.y - s * 0.05);
+          ctx.lineTo(p.x, p.y - s * 0.62);
+          ctx.lineTo(p.x + s * 0.62, p.y - s * 0.05);
+          ctx.closePath();
+          ctx.fillStyle = '#c96a1e'; ctx.fill();
+          ctx.fillStyle = '#eda63d';
+          ctx.fillRect(p.x - s * 0.45, p.y - s * 0.05, s * 0.9, s * 0.55);
+          ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff7e8';
+          ctx.strokeRect(p.x - s * 0.45, p.y - s * 0.05, s * 0.9, s * 0.55);
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#8a4d12';
+          ctx.fillText(Settings.t('mapHome'), p.x, p.y + s * 0.5 + 12);
+        })();
         drawBuilding(HUT.x, HUT.z);
         for (var bi = 0; bi < BUILDINGS_E.length; bi++) drawBuilding(BUILDINGS_E[bi].x, BUILDINGS_E[bi].z);
         // all six region names, always
@@ -6451,16 +6708,64 @@
             ctx.fillStyle = '#e8a33d'; ctx.fill();
           }
         }
-        // the player's own mark
+        // the navigation waypoint: a dashed route line from the
+        // player, then a cyan pin with its label
         var st = player.state, pp = toPx(st.pos.x, st.pos.z);
-        if (onView(pp, 20)) {
+        if (WorldState.waypoint) {
+          var wp = toPx(WorldState.waypoint.x, WorldState.waypoint.z);
+          ctx.save();
+          ctx.setLineDash([6, 5]);
           ctx.beginPath();
-          ctx.arc(pp.x, pp.y, 5, 0, Math.PI * 2);
+          ctx.moveTo(pp.x, pp.y);
+          ctx.lineTo(wp.x, wp.y);
+          ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(53,182,232,0.85)'; ctx.stroke();
+          ctx.restore();
+          if (onView(wp, 30)) {
+            ctx.beginPath();
+            ctx.moveTo(wp.x, wp.y);
+            ctx.lineTo(wp.x - 6, wp.y - 13);
+            ctx.quadraticCurveTo(wp.x, wp.y - 19, wp.x + 6, wp.y - 13);
+            ctx.closePath();
+            ctx.fillStyle = '#35b6e8'; ctx.fill();
+            ctx.lineWidth = 1.8; ctx.strokeStyle = '#eaf7ff'; ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y - 11, 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = '#eaf7ff'; ctx.fill();
+            ctx.font = '700 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(16,52,74,0.92)';
+            ctx.fillText(Settings.t('mapWaypoint'), wp.x, wp.y + 15);
+          }
+        }
+        // the player's own mark: a heading cone of light that
+        // rotates with the view direction, over a bold dot — the
+        // forward vector is (-sin yaw, -cos yaw), and the map maps
+        // world x -> screen x, world z -> screen y, so the same
+        // vector is the screen direction (Street Ledger style).
+        if (onView(pp, 80)) {
+          var fx = -Math.sin(st.yaw), fz = -Math.cos(st.yaw);
+          var ang = Math.atan2(fz, fx);
+          var coneLen = Math.max(30, Math.min(66, ppw * 7));
+          var grad = ctx.createRadialGradient(pp.x, pp.y, 2, pp.x, pp.y, coneLen);
+          grad.addColorStop(0, 'rgba(255,216,120,0.55)');
+          grad.addColorStop(1, 'rgba(255,216,120,0)');
+          ctx.beginPath();
+          ctx.moveTo(pp.x, pp.y);
+          ctx.arc(pp.x, pp.y, coneLen, ang - 0.42, ang + 0.42);
+          ctx.closePath();
+          ctx.fillStyle = grad; ctx.fill();
+          ctx.beginPath();
+          ctx.arc(pp.x, pp.y, 6.5, 0, Math.PI * 2);
           ctx.fillStyle = '#e2543e'; ctx.fill();
-          ctx.lineWidth = 2; ctx.strokeStyle = '#fff4ec'; ctx.stroke();
-          ctx.fillStyle = '#e8eef4';
+          ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff4ec'; ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(pp.x + fx * 5, pp.y + fz * 5);
+          ctx.lineTo(pp.x + fx * 12.5, pp.y + fz * 12.5);
+          ctx.lineWidth = 3; ctx.strokeStyle = '#fff4ec'; ctx.stroke();
+          ctx.fillStyle = 'rgba(24,38,52,0.9)';
           ctx.font = '700 11px sans-serif';
-          ctx.fillText(Settings.t('mapYou'), pp.x, pp.y - 10);
+          ctx.textAlign = 'center';
+          ctx.fillText(Settings.t('mapYou'), pp.x, pp.y - 11);
         }
         ctx.fillStyle = '#e8eef4';
         ctx.font = '700 12px sans-serif';
@@ -6468,6 +6773,8 @@
         ctx.fillText('N ↑', W / 2, 16);
         var line = document.getElementById('map-charcoal-line');
         if (line) line.textContent = Settings.t('itemCharcoal') + ' × ' + (WorldState.pack.charcoal || 0);
+        var navLine = document.getElementById('map-nav-line');
+        if (navLine) navLine.textContent = navReadoutText();
       }
       function doSurvey() {
         // No longer reveals anything — the map is already complete.
@@ -6481,12 +6788,87 @@
         showToast(Settings.t('mapSurveyed'));
         AudioSys.blip(520, 0.1, 0.05, 'triangle');
       }
+
+      /* ---- navigation: waypoint maths, readout and HUD hint -----
+         navInfo() is the single source: distance to the waypoint
+         plus its compass direction (bearing measured clockwise
+         from north = world -z, in eight winds). The map readout
+         line and the in-game #nav-hint strip both read from it, so
+         the two can never disagree. Arrival (within 3 m) clears
+         the waypoint with a toast — checked in updateNavHint,
+         which the HUD tick polls while playing.                   */
+      var NAV_DIR_KEYS = ['navDirN', 'navDirNE', 'navDirE', 'navDirSE', 'navDirS', 'navDirSW', 'navDirW', 'navDirNW'];
+      function navInfo() {
+        var wp = WorldState.waypoint;
+        if (!wp) return null;
+        var st = player.state;
+        var dx = wp.x - st.pos.x, dz = wp.z - st.pos.z;
+        var deg = Math.atan2(dx, -dz) * 180 / Math.PI;
+        if (deg < 0) deg += 360;
+        return { dist: Math.hypot(dx, dz), dx: dx, dz: dz, dirKey: NAV_DIR_KEYS[Math.round(deg / 45) % 8] };
+      }
+      function navReadoutText() {
+        var info = navInfo();
+        if (!info) return Settings.t('mapNavNone');
+        return '🧭 ' + Settings.t('mapWaypoint') + ' · ' + Settings.t(info.dirKey) + ' · ' +
+          Math.round(info.dist) + ' ' + Settings.t('distUnit');
+      }
+      function setWaypoint(wx, wz) {
+        wx = Math.max(-MAP_EXT + 2, Math.min(MAP_EXT - 2, wx));
+        wz = Math.max(-MAP_EXT + 2, Math.min(MAP_EXT - 2, wz));
+        // tapping (near) the existing waypoint again removes it
+        if (WorldState.waypoint && Math.hypot(WorldState.waypoint.x - wx, WorldState.waypoint.z - wz) < 5) {
+          clearWaypoint();
+          return;
+        }
+        WorldState.waypoint = { x: Math.round(wx * 10) / 10, z: Math.round(wz * 10) / 10 };
+        var info = navInfo();
+        showToast('🧭 ' + Settings.t('mapNavSet') + ' · ' + Settings.t(info.dirKey) + ' · ' +
+          Math.round(info.dist) + ' ' + Settings.t('distUnit'));
+        AudioSys.blip(660, 0.1, 0.05, 'triangle');
+        drawMap();
+      }
+      function clearWaypoint() {
+        if (!WorldState.waypoint) return;
+        WorldState.waypoint = null;
+        showToast(Settings.t('mapNavCleared'));
+        if (WorldState.mapOpen) drawMap();
+      }
+      function updateNavHint() {
+        var el = document.getElementById('nav-hint');
+        if (!el) return;
+        var info = WorldState.mode === 'playing' ? navInfo() : null;
+        if (!info) { el.classList.add('hidden'); return; }
+        if (info.dist < 3) {
+          WorldState.waypoint = null;
+          el.classList.add('hidden');
+          showToast('🧭 ' + Settings.t('navArrived'));
+          AudioSys.blip(880, 0.14, 0.06, 'sine');
+          if (WorldState.mapOpen) drawMap();
+          return;
+        }
+        el.classList.remove('hidden');
+        // screen-space angles (map convention: x right, z down):
+        // the arrow glyph points up = straight ahead, so rotate it
+        // by (target angle - facing angle); CSS rotation is
+        // clockwise-positive in screen space, same as atan2 here.
+        var st = player.state;
+        var rel = Math.atan2(info.dz, info.dx) - Math.atan2(-Math.cos(st.yaw), -Math.sin(st.yaw));
+        while (rel > Math.PI) rel -= Math.PI * 2;
+        while (rel <= -Math.PI) rel += Math.PI * 2;
+        var arrow = document.getElementById('nav-arrow');
+        if (arrow) arrow.style.transform = 'rotate(' + rel.toFixed(3) + 'rad)';
+        var label = document.getElementById('nav-label');
+        if (label) label.textContent = Settings.t('mapWaypoint') + ' · ' + Settings.t(info.dirKey);
+        var dist = document.getElementById('nav-dist');
+        if (dist) dist.textContent = Math.round(info.dist) + ' ' + Settings.t('distUnit');
+      }
       /* Pan + pinch + wheel on the map canvas. Pointer Events cover
          mouse and touch with one code path; the canvas has
          touch-action:none so the browser never steals the gestures
          for page scroll / page zoom. Wired once, lazily, from the
          same init block as the other map buttons.               */
-      var mapPointers = {}, mapPinchD = 0;
+      var mapPointers = {}, mapPinchD = 0, mapTap = null;
       function wireMapGestures() {
         var cv = document.getElementById('map-canvas');
         if (!cv || cv._mapWired) return;
@@ -6501,7 +6883,12 @@
         }
         cv.addEventListener('pointerdown', function (e) {
           try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-          mapPointers[e.pointerId] = toCv(e);
+          var p0 = toCv(e);
+          mapPointers[e.pointerId] = p0;
+          // a tap candidate starts with the first finger; a second
+          // finger (pinch) or any real movement disqualifies it
+          if (Object.keys(mapPointers).length === 1) mapTap = { x: p0.x, y: p0.y, t: Date.now(), moved: false, multi: false };
+          else if (mapTap) mapTap.multi = true;
           var tp = twoPoints();
           if (tp) mapPinchD = Math.hypot(tp[0].x - tp[1].x, tp[0].y - tp[1].y);
           e.preventDefault();
@@ -6510,6 +6897,7 @@
           if (!mapPointers[e.pointerId]) return;
           var p = toCv(e), prev = mapPointers[e.pointerId];
           mapPointers[e.pointerId] = p;
+          if (mapTap && Math.hypot(p.x - mapTap.x, p.y - mapTap.y) > 9) mapTap.moved = true;
           var tp = twoPoints();
           if (tp) {
             // pinch: zoom about the pinch midpoint
@@ -6527,8 +6915,18 @@
           e.preventDefault();
         });
         function endPointer(e) {
+          // a clean tap (one finger, barely moved, quick) sets the
+          // navigation waypoint at the tapped world point
+          if (e.type === 'pointerup' && mapTap && !mapTap.moved && !mapTap.multi &&
+              Date.now() - mapTap.t < 600 && Object.keys(mapPointers).length === 1) {
+            var p = toCv(e);
+            var ppw = cv.width / (MAP_EXT * 2) * mapView.z;
+            setWaypoint(mapView.cx + (p.x - cv.width / 2) / ppw,
+                        mapView.cy + (p.y - cv.height / 2) / ppw);
+          }
           delete mapPointers[e.pointerId];
           if (!twoPoints()) mapPinchD = 0;
+          if (!Object.keys(mapPointers).length) mapTap = null;
         }
         cv.addEventListener('pointerup', endPointer);
         cv.addEventListener('pointercancel', endPointer);
@@ -6679,6 +7077,8 @@
         if (mc) mc.addEventListener('click', function () { toggleMap(false); });
         var sv = document.getElementById('btn-survey');
         if (sv) sv.addEventListener('click', function () { doSurvey(); });
+        var nc = document.getElementById('btn-nav-clear');
+        if (nc) nc.addEventListener('click', function () { clearWaypoint(); });
         wireMapGestures();
         var zi = document.getElementById('btn-map-zoom-in');
         if (zi) zi.addEventListener('click', function () {
@@ -6726,8 +7126,66 @@
       })();
       var vmKnife = new THREE.Group();
       (function () {
-        box(0.012, 0.035, 0.2, vmMetal, 0, 0.02, -0.16, vmKnife, false);
-        box(0.026, 0.046, 0.1, MAT.woodDark, 0, 0, 0.0, vmKnife, false);
+        /* Stage G follow-up: the old knife was two plain boxes — a flat
+           metal slab floating over a wood block, which read as a gun
+           slide over a grip. Remodelled as an actual knife, still all
+           procedural low-poly: an extruded blade profile (straight
+           spine, belly edge sweeping up to a real point), a brighter
+           polished bevel strip standing proud along the cutting edge,
+           a dark crossguard, a wood grip and a metal pommel cap. The
+           whole knife is yawed so the blade's flat and profile read
+           from the first-person camera instead of a thin edge-on bar.
+           Grip stays at the group origin so the right hand's hold and
+           the swing animation are unchanged; damage / range / cooldown
+           live in WEAPONS above and are untouched. The weapon-wheel
+           knife icon was redrawn to match (thick handle, guard tick,
+           pointed blade with a curved edge — the old outline read as
+           a feather).
+           Verified: all three inline scripts pass node --check. The
+           blade and bevel geometry were built headlessly against the
+           bundled three.min.js and measured: blade bounding box
+           x ±0.004 (thickness), y −0.020…+0.024 (edge below, spine
+           above), z −0.058…−0.298 (0.24 m of blade from guard to
+           point); bevel strip x ±0.005 so it stands proud of both
+           blade faces, running along the bottom edge guard-to-tip;
+           156 + 270 vertices total, no new assets, WEAPONS.knife
+           still dmg 22 / range 1.6 / cd 0.32. */
+        var vmEdge = new THREE.MeshStandardMaterial({ color: 0xdde3e8, roughness: 0.18, metalness: 0.9 });
+        // grip + pommel (at the origin, where the hand holds it)
+        box(0.028, 0.044, 0.105, MAT.woodDark, 0, 0, 0.008, vmKnife, false);
+        box(0.03, 0.046, 0.014, vmDarkMetal, 0, 0, 0.068, vmKnife, false);
+        // crossguard: wider and taller than grip and blade base
+        box(0.036, 0.06, 0.016, vmDarkMetal, 0, 0.001, -0.05, vmKnife, false);
+        // blade profile: shape X = forward from the guard, Y = height;
+        // rotated so X runs down -Z (forward) and the extrusion
+        // thickness lies across X.
+        var bs = new THREE.Shape();
+        bs.moveTo(0, -0.021);
+        bs.quadraticCurveTo(0.14, -0.018, 0.205, -0.002);   // cutting edge belly
+        bs.quadraticCurveTo(0.225, 0.008, 0.24, 0.013);     // sweeping up to the point
+        bs.lineTo(0, 0.023);                                 // straight spine back to the guard
+        bs.closePath();
+        var bladeGeo = new THREE.ExtrudeGeometry(bs, { depth: 0.008, bevelEnabled: false, curveSegments: 6 });
+        bladeGeo.translate(0, 0, -0.004);
+        var blade = new THREE.Mesh(bladeGeo, vmMetal);
+        blade.rotation.y = Math.PI / 2; blade.position.set(0, 0.001, -0.058);
+        vmKnife.add(blade);
+        // sharpened-edge bevel: same edge curve, a hair thicker than
+        // the blade so the bright steel stands proud on both faces
+        var es = new THREE.Shape();
+        es.moveTo(0.004, -0.021);
+        es.quadraticCurveTo(0.14, -0.018, 0.205, -0.002);
+        es.quadraticCurveTo(0.225, 0.008, 0.238, 0.0125);
+        es.quadraticCurveTo(0.2, -0.005, 0.13, -0.0095);
+        es.quadraticCurveTo(0.05, -0.0125, 0.004, -0.012);
+        es.closePath();
+        var edgeGeo = new THREE.ExtrudeGeometry(es, { depth: 0.0105, bevelEnabled: false, curveSegments: 6 });
+        edgeGeo.translate(0, 0, -0.00525);
+        var edge = new THREE.Mesh(edgeGeo, vmEdge);
+        edge.rotation.y = Math.PI / 2; edge.position.set(0, 0.001, -0.058);
+        vmKnife.add(edge);
+        // held-knife stance: flat turned toward the eye, tip dipped
+        vmKnife.rotation.set(-0.06, 0.38, 0);
         vm.add(vmKnife);
       })();
       var vmRevolver = new THREE.Group();
@@ -7013,12 +7471,54 @@
          button beside ATTACK shows the equipped weapon (icon + name,
          rounds for the revolver); tapping it opens a radial wheel with
          all three weapons. refreshWeaponBar keeps its name and callers —
-         it now feeds the button, the wheel options and the hub. */
+         it now feeds the button, the wheel options and the hub.
+         Stage G follow-up 2: the centre tool bar is gone too — its six
+         consumables (stone, decoy, flare, flare gun, trap, wooden
+         spear) now sit on the same wheel. Picking one makes it the
+         active item: the button and hub show it with its count, and
+         ATTACK uses it through useTool exactly as the old bar tap did.
+         activeTool is 0 while a weapon is active, else the useTool
+         number (1-6). The 1/2/3 hotkeys still pick weapons (and clear
+         activeTool); consumables are picked by tap/click only. */
       var WEAPON_ICONS = {
         spear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 L15.5 8.5"/><path d="M12.5 3.5 L20.5 3.5 L20.5 11.5 L16.8 7.8 L14 10.6 L12.5 9 Z" fill="currentColor" stroke="none"/></svg>',
-        knife: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5 L9 15 L17.5 6.5 Q20 4 20.8 3.2 Q21 8 18.5 11.5 L11 19 Z"/><path d="M4.5 19.5 L3 21"/></svg>',
+        knife: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 16.9 L9.9 14.1 L19.4 4.6 Q20.9 3.1 21.4 2.9 Q21.3 10.6 16.4 15.2 Z"/><path d="M6.9 17.1 L10.1 13.9"/><path d="M3.1 20.9 L7.3 16.7" stroke-width="3.4"/></svg>',
         revolver: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M2.5 6.5 H19.5 V9.8 H11.2 L12.3 13.6 L15 20.5 H10.8 L8.4 14.2 Q8.1 13.4 7.3 13.4 H2.5 Z"/><circle cx="14.6" cy="11.6" r="1.7" fill="rgba(10,20,35,0.55)"/></svg>'
       };
+      var TOOL_ICONS = {
+        stone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15.5 Q3.8 9.5 9 6.3 Q14.8 3 19 6.8 Q21.8 9.8 19.8 14.3 Q17.2 19.2 11.5 18.7 Q6.2 18.2 5 15.5 Z"/></svg>',
+        decoy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 3.8 Q15.5 2.6 18.6 6 Q21 9.4 18.2 13 L12.4 10.2 Q8.6 7.2 10.2 3.8 Z" fill="currentColor" stroke="none"/><path d="M12.4 10.2 L6.2 16.4"/><circle cx="5" cy="18.4" r="1.7"/><circle cx="8.2" cy="19.8" r="1.4"/></svg>',
+        flare: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 21 L12.3 12"/><path d="M12.9 11.2 Q10.3 7.6 12.9 4.2 Q15.5 7.6 12.9 11.2 Z" fill="currentColor" stroke="none"/></svg>',
+        flaregun: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M2.5 6.2 H21 V11 H11.5 L12.8 14.5 L15 20.5 H10.6 L8.6 14.8 Q8.3 14 7.4 14 H2.5 Z"/><path d="M17.2 6.2 V3.6 H20.6 V6.2 Z"/></svg>',
+        trap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12.5" r="7.6"/><path d="M5.6 8.6 L8.2 11.8 M9.3 6 L10.6 10 M14.7 6 L13.4 10 M18.4 8.6 L15.8 11.8"/></svg>',
+        woodspear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5 L13.4 6.8"/><path d="M14.2 3.8 L20.2 9.8 L17.3 10.7 L13.3 6.7 Z" fill="currentColor" stroke="none"/></svg>'
+      };
+      /* n is the useTool number; id is the wheel button suffix; key is
+         the i18n label. Stock mirrors the old tool bar exactly: stones
+         are endless, the decoy spends raw meat, the flare gun spends
+         flare rounds. */
+      var TOOL_DEFS = [
+        { n: 1, id: 'stone', key: 'toolStone' },
+        { n: 2, id: 'decoy', key: 'toolDecoy' },
+        { n: 3, id: 'flare', key: 'toolFlare' },
+        { n: 4, id: 'flaregun', key: 'toolFlareGun' },
+        { n: 5, id: 'trap', key: 'toolTrap' },
+        { n: 6, id: 'woodspear', key: 'toolSpear' }
+      ];
+      function toolStock(n) {
+        var P = WorldState.pack;
+        if (n === 1) return Infinity;
+        if (n === 2) return P.rawMeat;
+        if (n === 3) return P.flare;
+        if (n === 4) return P.flareRounds;
+        if (n === 5) return P.trap;
+        return P.woodSpear;
+      }
+      function toolLabel(n) {
+        var s = toolStock(n);
+        return Settings.t(TOOL_DEFS[n - 1].key) + ' ' + (s === Infinity ? '∞' : '×' + s);
+      }
+      var activeTool = 0;
       var weaponWheelOpen = false;
       function setWeaponWheel(open) {
         weaponWheelOpen = !!open;
@@ -7027,32 +7527,56 @@
       function refreshWeaponBar() {
         var W = WorldState.weapons;
         var defs = [['spear', 'weaponSpear'], ['knife', 'weaponKnife'], ['revolver', 'weaponRevolver']];
-        var i, slot, label;
+        var i, slot, label, opt, btnHTML = '', hubHTML = '';
         for (i = 0; i < defs.length; i++) {
           slot = defs[i][0];
           label = Settings.t(defs[i][1]);
           if (slot === 'revolver') label += ' · ' + W.ammo + Settings.t('ammoUnit');
-          var opt = $('btn-ww-' + slot);
-          if (opt) { opt.innerHTML = WEAPON_ICONS[slot] + '<span>' + label + '</span>'; opt.classList.toggle('on', W.slot === slot); }
-          if (W.slot === slot) {
-            var bw = $('btn-weapon');
-            if (bw) bw.innerHTML = WEAPON_ICONS[slot] + '<span>' + label + '</span>';
-            var hub = $('wheel-hub');
-            if (hub) hub.innerHTML = WEAPON_ICONS[slot];
-          }
+          opt = $('btn-ww-' + slot);
+          if (opt) { opt.innerHTML = WEAPON_ICONS[slot] + '<span>' + label + '</span>'; opt.classList.toggle('on', activeTool === 0 && W.slot === slot); opt.classList.remove('off'); }
+          if (activeTool === 0 && W.slot === slot) { btnHTML = WEAPON_ICONS[slot] + '<span>' + label + '</span>'; hubHTML = WEAPON_ICONS[slot]; }
         }
+        for (i = 0; i < TOOL_DEFS.length; i++) {
+          var td = TOOL_DEFS[i];
+          label = toolLabel(td.n);
+          opt = $('btn-ww-' + td.id);
+          if (opt) {
+            opt.innerHTML = TOOL_ICONS[td.id] + '<span>' + label + '</span>';
+            opt.classList.toggle('on', activeTool === td.n);
+            opt.classList.toggle('off', toolStock(td.n) <= 0);
+          }
+          if (activeTool === td.n) { btnHTML = TOOL_ICONS[td.id] + '<span>' + label + '</span>'; hubHTML = TOOL_ICONS[td.id]; }
+        }
+        var bw = $('btn-weapon');
+        if (bw && btnHTML) bw.innerHTML = btnHTML;
+        var hub = $('wheel-hub');
+        if (hub && hubHTML) hub.innerHTML = hubHTML;
       }
       function switchWeapon(slot) {
-        if (!WEAPONS[slot] || WorldState.weapons.slot === slot) return;
+        if (!WEAPONS[slot]) return;
+        if (WorldState.weapons.slot === slot && activeTool === 0) return;
         if (WorldState.barrel.carried) return;   // hands full of barrel: no switching until it is set down
         WorldState.weapons.slot = slot;
+        activeTool = 0;
         swingT = 1; weaponCd = Math.max(weaponCd, 0.18);
         refreshVm(); refreshWeaponBar();
         AudioSys.blip(520, 0.05, 0.04);
       }
+      function selectTool(n) {
+        if (n < 1 || n > 6 || activeTool === n) return;
+        if (WorldState.barrel.carried) return;   // hands full of barrel, same rule as switchWeapon
+        activeTool = n;
+        refreshWeaponBar();
+        AudioSys.blip(520, 0.05, 0.04);
+      }
       function tryAttack() {
         if (WorldState.barrel.carried) { barrelHandsFullHint(); return; }   // hands full of barrel: no weapon use until it is set down
-        if (weaponCd > 0 || WorldState.mode !== 'playing') return;
+        if (WorldState.mode !== 'playing') return;
+        // A consumable picked in the wheel is used exactly as the old
+        // tool-bar tap used it: straight into useTool, gated by its own
+        // toolCd, not by weaponCd.
+        if (activeTool) { useTool(activeTool, player.state); return; }
+        if (weaponCd > 0) return;
         var W = WorldState.weapons, def = WEAPONS[W.slot], st = player.state;
         var i, a;
         if (W.slot === 'revolver') {
@@ -7066,7 +7590,7 @@
           var best = null, bestT = 1e9;
           for (i = 0; i < animals.length; i++) {
             a = animals[i]; if (a.dead) continue;
-            var rx = a.group.position.x - ox, ry = a.group.position.y + 0.55 - oy, rz = a.group.position.z - oz;
+            var rx = a.group.position.x - ox, ry = a.group.position.y + (ANIMAL_AIM_H[a.type] || 0.55) - oy, rz = a.group.position.z - oz;
             var t = rx * dirx + ry * diry + rz * dirz;
             if (t < 0.5 || t > def.range) continue;
             var px = rx - dirx * t, py = ry - diry * t, pz = rz - dirz * t;
@@ -7149,6 +7673,57 @@
           var vn = vx * ux + vz * uz;
           if (vn < 0) { rt.velX = vx - ux * vn; rt.velZ = vz - uz * vn; }
         }
+        /* Stage G follow-up (door teleport, standing-still case): a
+           centre-inside exit is only safe if it neither LANDS inside
+           another collider nor CROSSES one on the way out. Furniture
+           stands closer than R to several walls (cabin bed 0.18 m off
+           the west wall, dorm bed 0.04 m, lab cabinet 0.14 m, ranger
+           search crate 0.09 m off the north wall, the cabin fireplace
+           0.02 m off a 0.20 m wall): a plain push-out can deposit the
+           centre inside such a box, and the old nearest-face snap
+           then threw it back INTO the wall box — or clean over the
+           fireplace's wall — and the wall's own snap finished the
+           job through the OUTER face: the player flashed outside
+           without ever walking out. segCrossesBox is the slab test
+           for the exit segment against one box's interior;
+           exitClear checks a candidate exit against every other
+           collider (the cabin door counts only while shut, exactly
+           as in the solver loop below). */
+        function segCrossesBox(x0, z0, x1, z1, b) {
+          var dx = x1 - x0, dz = z1 - z0, t0, t1, tmp;
+          var tmin = 0, tmax = 1;
+          if (Math.abs(dx) < 1e-12) { if (x0 <= b.minX || x0 >= b.maxX) return false; }
+          else {
+            t0 = (b.minX - x0) / dx; t1 = (b.maxX - x0) / dx;
+            if (t0 > t1) { tmp = t0; t0 = t1; t1 = tmp; }
+            if (t0 > tmin) tmin = t0; if (t1 < tmax) tmax = t1;
+            if (tmin >= tmax) return false;
+          }
+          if (Math.abs(dz) < 1e-12) { if (z0 <= b.minZ || z0 >= b.maxZ) return false; }
+          else {
+            t0 = (b.minZ - z0) / dz; t1 = (b.maxZ - z0) / dz;
+            if (t0 > t1) { tmp = t0; t0 = t1; t1 = tmp; }
+            if (t0 > tmin) tmin = t0; if (t1 < tmax) tmax = t1;
+            if (tmin >= tmax) return false;
+          }
+          return true;
+        }
+        function exitClear(self, x0, z0, x1, z1) {
+          var j, o;
+          for (j = 0; j < colliders.length; j++) {
+            o = colliders[j];
+            if (o === self) continue;
+            if (o === doorCollider && WorldState.doorOpen) continue;
+            if (x1 > o.minX - 1e-4 && x1 < o.maxX + 1e-4 && z1 > o.minZ - 1e-4 && z1 < o.maxZ + 1e-4) return false;
+            if (segCrossesBox(x0, z0, x1, z1, o)) return false;
+          }
+          for (j = 0; j < treeColliders.length; j++) {
+            o = treeColliders[j];
+            var cx = x1 - o.x, cz = z1 - o.z, rr = R + o.r;
+            if (cx * cx + cz * cz < rr * rr) return false;
+          }
+          return true;
+        }
         for (pass = 0; pass < 3; pass++) {
           hit = false;
           for (i = 0; i < colliders.length; i++) {
@@ -7170,14 +7745,33 @@
                    mirrored Stage E segments) that face is OUTSIDE the
                    house, so walking in teleported the player straight
                    back out. Exit through the NEAREST face instead —
-                   the side the player actually came from. */
+                   the side the player actually came from.
+                   Stage G follow-up (standing-still case): nearest is
+                   not enough when a SECOND collider hugs this box —
+                   the nearest face can point straight into a wall the
+                   furniture nearly touches (see exitClear above), and
+                   the snap then chains through that wall and out of
+                   the house. So the exits are tried nearest-first and
+                   the first CLEAR one wins: no landing inside another
+                   collider, no crossing one on the way out. Only when
+                   every face is blocked (centre wedged inside two
+                   overlapping boxes) does the plain nearest face
+                   apply, exactly as before. */
                 var pl = st.pos.x - c.minX, pr = c.maxX - st.pos.x;
                 var pn = st.pos.z - c.minZ, pf = c.maxZ - st.pos.z;
-                var m = Math.min(pl, pr, pn, pf);
-                if (m === pl) { st.pos.x = c.minX - R; slide(-1, 0); }
-                else if (m === pr) { st.pos.x = c.maxX + R; slide(1, 0); }
-                else if (m === pn) { st.pos.z = c.minZ - R; slide(0, -1); }
-                else { st.pos.z = c.maxZ + R; slide(0, 1); }
+                var exits = [
+                  { d: pl, x: c.minX - R, z: st.pos.z, ux: -1, uz: 0 },
+                  { d: pr, x: c.maxX + R, z: st.pos.z, ux: 1, uz: 0 },
+                  { d: pn, x: st.pos.x, z: c.minZ - R, ux: 0, uz: -1 },
+                  { d: pf, x: st.pos.x, z: c.maxZ + R, ux: 0, uz: 1 }
+                ];
+                exits.sort(function (a, b) { return a.d - b.d; });
+                var pick = exits[0];
+                for (var e = 0; e < exits.length; e++) {
+                  if (exitClear(c, st.pos.x, st.pos.z, exits[e].x, exits[e].z)) { pick = exits[e]; break; }
+                }
+                st.pos.x = pick.x; st.pos.z = pick.z;
+                slide(pick.ux, pick.uz);
                 continue;
               }
               var d = Math.sqrt(d2);
@@ -7217,16 +7811,18 @@
         var presses = Input.consumePresses();
         var look = Input.consumeLook();
         var sens = isTouchDevice ? Settings.data.touchSens : Settings.data.mouseSens;
-        // Stage G follow-up: raw look deltas land in a buffer that
-        // drains exponentially each step — the same total turn, but the
-        // camera eases into and out of a flick instead of jumping with
-        // the finger / mouse. The applied delta is kept on rt so the
-        // hands and weapon viewmodel can lag behind the turn.
-        rt.lookBufX = (rt.lookBufX || 0) + look.x;
-        rt.lookBufY = (rt.lookBufY || 0) + look.y;
-        var lookK = 1 - Math.exp(-26 * dt);
-        var lookAX = rt.lookBufX * lookK, lookAY = rt.lookBufY * lookK;
-        rt.lookBufX -= lookAX; rt.lookBufY -= lookAY;
+        // Stage G follow-up (input responsiveness): look deltas apply
+        // IN FULL on the step that consumes them. An earlier pass
+        // buffered them and drained the buffer exponentially
+        // (lambda 26/s — only ~35% of a drag landed per 60 fps frame),
+        // which made the camera trail the finger and keep turning for
+        // several frames after the finger stopped: the "floaty" look
+        // Mr. Lysander reported. The total turn per pixel is unchanged
+        // (same 0.0023 * sens factor), it just lands immediately. The
+        // applied delta is still kept on rt: the hands and weapon
+        // viewmodel damp toward it on their own, so the WEAPON still
+        // trails a fast turn visually while the camera itself does not.
+        var lookAX = look.x, lookAY = look.y;
         rt.lookAppliedX = lookAX; rt.lookAppliedY = lookAY;
         st.yaw -= lookAX * 0.0023 * sens;
         st.pitch -= lookAY * 0.0023 * sens;
@@ -7251,7 +7847,11 @@
         var ax = Input.actions.moveX, az = Input.actions.moveZ;
         var mag = Math.sqrt(ax * ax + az * az);
         if (mag > 1) { ax /= mag; az /= mag; mag = 1; }
-        var moving = mag > 0.08;
+        // Stage G follow-up (input responsiveness): the "moving"
+        // threshold drops from 0.08 to 0.02 — at 0.08 the first ~5 px
+        // of stick travel (of the 62 px radius) registered as standing
+        // still. 0.02 is just a noise floor for a resting thumb.
+        var moving = mag > 0.02;
 
         st.crouching = Input.actions.crouch;
         // a sprained ankle or broken rib rules sprinting out entirely
@@ -7264,10 +7864,18 @@
         if (sprinting) st.stamina = Math.max(0, st.stamina - 13.5 * dt);
         else st.stamina = Math.min(100, st.stamina + (moving ? 6.5 : 10) * dt);
 
-        // wish direction in world space
+        // wish direction in world space. Stage G follow-up (input
+        // responsiveness): ax/az already scale with the stick's
+        // deflection, so the old extra "* mag" made the wish speed
+        // grow with deflection SQUARED — a 25% push gave ~6% speed,
+        // which felt like a dead zone at the start of every push.
+        // Without it the response is linear: wish speed = deflection
+        // x speed, so the first millimetres of travel already move
+        // the player, and full deflection still tops out at exactly
+        // the same walk / run / sprint speeds as before.
         var sin = Math.sin(st.yaw), cos = Math.cos(st.yaw);
-        var wx = (ax * cos - az * sin) * speed * mag;
-        var wz = (-az * cos - ax * sin) * speed * mag;
+        var wx = (ax * cos - az * sin) * speed;
+        var wz = (-az * cos - ax * sin) * speed;
         // Stage C: pinned under a wolf or busy harvesting — no movement
         if (Struggle.active || Action.active) { wx = 0; wz = 0; }
         // Stage G follow-up: velocity is damped toward the wish
@@ -7275,7 +7883,11 @@
         // starts roll in, stops glide out, direction changes arc
         // instead of flipping. The wish velocity itself is untouched,
         // so walk / run / sprint top speeds are exactly as before.
-        var velLam = st.grounded ? (moving ? 10 : 6) : 3.2;
+        // Input-responsiveness pass: the lambdas rise (10 -> 13
+        // accelerating, 6 -> 9 stopping) — the ease-in / glide-out
+        // shape stays, it just settles in roughly a third less time,
+        // so a push or a release registers sooner under the thumb.
+        var velLam = st.grounded ? (moving ? 13 : 9) : 3.2;
         rt.velX = THREE.MathUtils.damp(rt.velX || 0, wx, velLam, dt);
         rt.velZ = THREE.MathUtils.damp(rt.velZ || 0, wz, velLam, dt);
         if (!moving && st.grounded && Math.abs(rt.velX) < 0.02) rt.velX = 0;
@@ -7385,7 +7997,6 @@
         updateStageE(dt, st);
         updateStageF(dt, st);
         if (presses.slot) switchWeapon(['spear', 'knife', 'revolver'][presses.slot - 1]);
-        if (presses.tool) useTool(presses.tool, st);
         if (presses.attack && !Struggle.active && !Action.active) tryAttack();
 
         // interaction: an active fishing session owns the interact key;
@@ -7565,7 +8176,6 @@
         refreshPack();
         refreshCookPanel();
         refreshWeaponBar();
-        refreshToolBar();
         $('hud-clock').textContent = clockText();
         var hFill = $('health-fill');
         if (hFill) { hFill.style.width = (player.state.health / effHealthCap(player.state) * 100).toFixed(0) + '%'; hFill.classList.toggle('low', player.state.health < 30); }
@@ -7593,7 +8203,8 @@
         var hn = $('health-num'); if (hn) hn.textContent = Math.round(st.health) + (hcap < 100 ? '/' + hcap : '');
         var hf2 = $('health-fill'); if (hf2) hf2.style.width = (st.health / hcap * 100).toFixed(0) + '%';
         // active afflictions listed under the stat rows, names only —
-        // the cures live in the backpack panel's afflictions section
+        // the cures live on the backpack's medical rows and afflictions
+        // section, and on the warning strip's own Use button
         var affEl = $('sv-afflictions');
         if (affEl) {
           var names = [];
@@ -7616,11 +8227,48 @@
           if (WorldState.mode === 'playing') {
             for (var i = 0; i < SURV_WARNS.length; i++) if (SURV_WARNS[i].test(st)) { active = SURV_WARNS[i]; break; }
           }
+          /* The injury warnings ARE the treatment prompt ("use a
+             bandage"), so when the top warning is treatable and the
+             supply is in the pack, the strip carries the Use button
+             itself — the player can act on the prompt without opening
+             the backpack at all. The strip is rebuilt only when its
+             signature (warning + action + count + language) changes:
+             this function runs every HUD tick, and rebuilding each
+             time would tear the button out mid-tap. */
+          var wAct = null;
           if (active) {
-            warnEl.textContent = Settings.t(active.key);
-            warnEl.classList.toggle('danger', !!active.danger);
-            warnEl.classList.remove('hidden');
-          } else warnEl.classList.add('hidden');
+            var Pk = WorldState.pack;
+            if ((active.id === 'affbleeding' || active.id === 'affsprain' || active.id === 'affrib') && Pk.bandage > 0)
+              wAct = { key: 'useBandage', n: Pk.bandage, fn: useBandageAuto };
+            else if (active.id === 'affinfection' && Pk.antibiotics > 0)
+              wAct = { key: 'useAntibiotics', n: Pk.antibiotics, fn: useAntibioticsBtn };
+            else if (active.id === 'affinfection' && Pk.herbTea > 0)
+              wAct = { key: 'drinkTea', n: Pk.herbTea, fn: drinkHerbTea };
+            else if ((active.id === 'affburn' || active.id === 'affpoison') && Pk.herbTea > 0)
+              wAct = { key: 'drinkTea', n: Pk.herbTea, fn: drinkHerbTea };
+          }
+          var wSig = active ? active.id + '|' + (wAct ? wAct.key + '|' + wAct.n : '') + '|' + Settings.data.lang : '';
+          if (warnEl._wsig !== wSig) {
+            warnEl._wsig = wSig;
+            if (active) {
+              warnEl.innerHTML = '';
+              var wTxt = document.createElement('span'); wTxt.textContent = Settings.t(active.key);
+              warnEl.appendChild(wTxt);
+              if (wAct) {
+                var wBtn = document.createElement('button'); wBtn.type = 'button'; wBtn.id = 'warn-action';
+                wBtn.textContent = Settings.t(wAct.key) + ' ×' + wAct.n;
+                (function (fn) {
+                  var last = 0;
+                  wBtn.addEventListener('touchstart', function (e) { e.preventDefault(); last = Date.now(); fn(); }, { passive: false });
+                  wBtn.addEventListener('click', function () { if (Date.now() - last > 500) fn(); });
+                })(wAct.fn);
+                warnEl.appendChild(wBtn);
+              }
+              warnEl.classList.toggle('danger', !!active.danger);
+              warnEl.classList.toggle('actionable', !!wAct);
+            }
+          }
+          if (active) warnEl.classList.remove('hidden'); else warnEl.classList.add('hidden');
         }
       }
       function qualityLabel(q) { return Settings.t(q === 'LOW' ? 'qLow' : q === 'HIGH' ? 'qHigh' : 'qMed'); }
@@ -7756,7 +8404,7 @@
             stageF: {
               difficulty: WorldState.difficulty, permadeath: !!WorldState.permadeath,
               notesRead: WorldState.notesRead, mapCells: WorldState.mapCells,
-              surveyMark: WorldState.surveyMark
+              surveyMark: WorldState.surveyMark, waypoint: WorldState.waypoint
             },
             // Wooden barrel: position, water level and whether it is
             // being carried. Saves written before this have no barrel
@@ -7898,12 +8546,15 @@
           WorldState.mapCells = d.stageF.mapCells && typeof d.stageF.mapCells === 'object' ? d.stageF.mapCells : {};
           WorldState.surveyMark = d.stageF.surveyMark && typeof d.stageF.surveyMark.x === 'number' && typeof d.stageF.surveyMark.z === 'number'
             ? { x: d.stageF.surveyMark.x, z: d.stageF.surveyMark.z } : null;
+          WorldState.waypoint = d.stageF.waypoint && typeof d.stageF.waypoint.x === 'number' && typeof d.stageF.waypoint.z === 'number'
+            ? { x: d.stageF.waypoint.x, z: d.stageF.waypoint.z } : null;
         } else {
           applyDifficulty('normal');
           WorldState.permadeath = false;
           WorldState.notesRead = {};
           WorldState.mapCells = {};
           WorldState.surveyMark = null;
+          WorldState.waypoint = null;
         }
         if (d.barrel && typeof d.barrel.x === 'number' && typeof d.barrel.z === 'number') {
           WorldState.barrel = {
@@ -7994,6 +8645,22 @@
           div.appendChild(nm); div.appendChild(ct); div.appendChild(btn);
           boxEl.appendChild(div);
         }
+        /* Medical supplies carry their Use button on the item row
+           itself, like food and water do — before this, the three
+           rows below were rendered with no button (row(..., null)),
+           so the supplies the warning strip tells the player to use
+           were visible but untappable, and the only working cure
+           buttons sat in the afflictions section further down the
+           panel, below the fold. */
+        function medRow(nameKey, n, btnKey, fn) {
+          var div = document.createElement('div'); div.className = 'bp-row';
+          var nm = document.createElement('span'); nm.className = 'bp-name'; nm.textContent = Settings.t(nameKey);
+          var ct = document.createElement('span'); ct.className = 'bp-n'; ct.textContent = '× ' + n;
+          var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = Settings.t(btnKey);
+          btn.addEventListener('click', fn);
+          div.appendChild(nm); div.appendChild(ct); div.appendChild(btn);
+          boxEl.appendChild(div);
+        }
         if (P.rawMeat > 0) row('rawMeat', P.rawMeat, 'rawMeat');
         if (P.cookedMeat > 0) row('cookedMeat', P.cookedMeat, 'cookedMeat');
         if (P.cookedFish > 0) row('cookedFish', P.cookedFish, 'cookedFish');
@@ -8025,9 +8692,9 @@
         row('itemTrap', P.trap, null);
         // medical + repair supplies always show, even at zero, so the
         // player can see what the cabin stock is running out of
-        row('itemBandage', P.bandage, null);
-        row('itemAntibiotics', P.antibiotics, null);
-        row('itemHerbTea', P.herbTea, null);
+        medRow('itemBandage', P.bandage, 'useBandage', useBandageAuto);
+        medRow('itemAntibiotics', P.antibiotics, 'useAntibiotics', useAntibioticsBtn);
+        medRow('itemHerbTea', P.herbTea, 'drinkTea', drinkHerbTea);
         row('itemCloth', P.cloth, null);
         row('itemThread', P.thread, null);
         var wEl = $('bp-weapons');
@@ -8206,7 +8873,6 @@
         $('panel').classList.toggle('hidden', mode !== 'paused');
         $('about-panel').classList.add('hidden');
         setWeaponWheel(false);
-        $('hs-card').classList.add('hidden');
         $('ng-card').classList.add('hidden');
         $('backpack-panel').classList.add('hidden');
         WorldState.backpackOpen = false;
@@ -8272,6 +8938,7 @@
         WorldState.notesRead = {};
         WorldState.mapCells = {};
         WorldState.surveyMark = null;
+        WorldState.waypoint = null;
         resetStageD();
         resetBarrel();
         WorldState.clothing = freshClothing();
@@ -8314,8 +8981,6 @@
         Settings.data.lang = Settings.data.lang === 'zh' ? 'en' : 'zh';
         Settings.save(); applyLanguage();
       });
-      $('btn-homescreen').addEventListener('click', function () { $('hs-card').classList.remove('hidden'); });
-      $('btn-hs-close').addEventListener('click', function () { $('hs-card').classList.add('hidden'); });
       /* About newspaper: one shared sheet, two doors — the title
          screen's 📰 button and the pause menu's About entry both call
          openAbout(). Neither changes WorldState.mode: on the title
@@ -8330,17 +8995,25 @@
       $('btn-about-close').addEventListener('click', closeAbout);
       $('btn-about-done').addEventListener('click', closeAbout);
       $('about-panel').addEventListener('click', function (e) { if (e.target === this) closeAbout(); });
-      $('btn-bait').addEventListener('click', function () { AudioSys.ensure(); Fishing.cycleBait(); });
-      /* HUD buttons: bound on touchend as well as click, so a phone tap
-         registers even when the browser swallows the synthetic click; the
-         500 ms guard stops one tap from firing the action twice. (The
-         stacking fix that lets these buttons receive taps at all is the
-         #hud z-index note in the CSS.) */
+      /* btn-bait is bound via bindTap below (fires on press, like
+         every other HUD button) instead of a plain click. */
+      /* HUD buttons: bound on touchstart as well as click, so a phone
+         tap fires on PRESS, not on release — the earlier touchend
+         binding made every HUD action (pause, backpack, map, weapon
+         wheel, the wheel options) wait for the finger to lift, a full
+         tap's duration of dead time that read as unresponsive. The
+         preventDefault on touchstart suppresses the synthetic click;
+         the 500 ms guard on the click path keeps one tap to one
+         action for browsers that fire it anyway, and remains the only
+         path for a real mouse. (The stacking fix that lets these
+         buttons receive taps at all is the #hud z-index note in the
+         CSS.) */
       function bindTap(id, fn) {
         var el = $(id), last = 0;
-        el.addEventListener('touchend', function (e) { e.preventDefault(); last = Date.now(); fn(); }, { passive: false });
+        el.addEventListener('touchstart', function (e) { e.preventDefault(); last = Date.now(); fn(); }, { passive: false });
         el.addEventListener('click', function () { if (Date.now() - last > 500) fn(); });
       }
+      bindTap('btn-bait', function () { AudioSys.ensure(); Fishing.cycleBait(); });
       bindTap('btn-pause', function () { if (WorldState.mode === 'playing') setMode('paused'); });
       bindTap('btn-backpack', function () { if (WorldState.mode === 'playing') toggleBackpack(); });
       bindTap('btn-map', function () { if (WorldState.mode === 'playing') toggleMap(); });
@@ -8353,6 +9026,12 @@
       bindTap('btn-ww-spear', function () { if (WorldState.mode === 'playing') { switchWeapon('spear'); setWeaponWheel(false); } });
       bindTap('btn-ww-knife', function () { if (WorldState.mode === 'playing') { switchWeapon('knife'); setWeaponWheel(false); } });
       bindTap('btn-ww-revolver', function () { if (WorldState.mode === 'playing') { switchWeapon('revolver'); setWeaponWheel(false); } });
+      bindTap('btn-ww-stone', function () { if (WorldState.mode === 'playing') { selectTool(1); setWeaponWheel(false); } });
+      bindTap('btn-ww-decoy', function () { if (WorldState.mode === 'playing') { selectTool(2); setWeaponWheel(false); } });
+      bindTap('btn-ww-flare', function () { if (WorldState.mode === 'playing') { selectTool(3); setWeaponWheel(false); } });
+      bindTap('btn-ww-flaregun', function () { if (WorldState.mode === 'playing') { selectTool(4); setWeaponWheel(false); } });
+      bindTap('btn-ww-trap', function () { if (WorldState.mode === 'playing') { selectTool(5); setWeaponWheel(false); } });
+      bindTap('btn-ww-woodspear', function () { if (WorldState.mode === 'playing') { selectTool(6); setWeaponWheel(false); } });
       /* Tapping anywhere on the wheel backdrop (or the hub) closes it
          without switching; the option buttons handle themselves above. */
       (function () {
@@ -8361,16 +9040,9 @@
           if (e.target.closest && e.target.closest('.wheel-opt')) return;
           setWeaponWheel(false);
         }
-        wheelEl.addEventListener('touchend', function (e) { e.preventDefault(); lastTap = Date.now(); onBackdrop(e); }, { passive: false });
+        wheelEl.addEventListener('touchstart', function (e) { e.preventDefault(); lastTap = Date.now(); onBackdrop(e); }, { passive: false });
         wheelEl.addEventListener('click', function (e) { if (Date.now() - lastTap > 500) onBackdrop(e); });
       })();
-      bindTap('btn-t-stone', function () { if (WorldState.mode === 'playing') Input.actions.toolPressed = 1; });
-      bindTap('btn-t-decoy', function () { if (WorldState.mode === 'playing') Input.actions.toolPressed = 2; });
-      bindTap('btn-t-flare', function () { if (WorldState.mode === 'playing') Input.actions.toolPressed = 3; });
-      bindTap('btn-t-flaregun', function () { if (WorldState.mode === 'playing') Input.actions.toolPressed = 4; });
-      bindTap('btn-t-trap', function () { if (WorldState.mode === 'playing') Input.actions.toolPressed = 5; });
-      bindTap('btn-t-spear', function () { if (WorldState.mode === 'playing') Input.actions.toolPressed = 6; });
-
       /* Fullscreen: iPhone Safari has no Fullscreen API for page elements
          (only <video> can go fullscreen), so where the API is missing the
          button is hidden outright rather than shown dead; the pause menu
@@ -8433,12 +9105,6 @@
           if (e.code === 'Digit1') Input.actions.slotPressed = 1;
           if (e.code === 'Digit2') Input.actions.slotPressed = 2;
           if (e.code === 'Digit3') Input.actions.slotPressed = 3;
-          if (e.code === 'Digit4') Input.actions.toolPressed = 1;
-          if (e.code === 'Digit5') Input.actions.toolPressed = 2;
-          if (e.code === 'Digit6') Input.actions.toolPressed = 3;
-          if (e.code === 'Digit7') Input.actions.toolPressed = 4;
-          if (e.code === 'Digit8') Input.actions.toolPressed = 5;
-          if (e.code === 'Digit9') Input.actions.toolPressed = 6;
           if (e.code === 'KeyJ') Input.actions.attackPressed = true;
         }
         if (e.code === 'Escape' && !$('about-panel').classList.contains('hidden')) { closeAbout(); return; }
@@ -8508,7 +9174,21 @@
               Input.lookTouch.lastX = t.clientX; Input.lookTouch.lastY = t.clientY;
             }
           }
-          if (WorldState.mode === 'playing') e.preventDefault();
+          /* Scrollable panels are exempt from the blanket block: the
+             backpack / craft / cook / sleep / note / journal / map
+             panels all open while mode stays 'playing', and this
+             preventDefault was cancelling every touch-drag inside
+             them, so their lists could never scroll (the crafting
+             recipes below 兔子陷阱 and the backpack's 总重量 line
+             were unreachable). A touch that starts inside a panel
+             can never be a joystick or look touch — the panels sit
+             above those zones — so letting it through only re-arms
+             the panel's own native scroll. The map canvas is inside
+             a panel too, but it owns its gestures via pointer events
+             + touch-action:none, so its pan / pinch is unaffected. */
+          var inPanel = e.target && e.target.closest &&
+            e.target.closest('.panel, .bp-panel, .hs-card, .news-sheet');
+          if (WorldState.mode === 'playing' && !inPanel) e.preventDefault();
         }, { passive: false });
         function endTouches(e) {
           for (var i = 0; i < e.changedTouches.length; i++) {
@@ -8558,6 +9238,51 @@
           function () { return player.rt.sprintLatch; });
         holdBtn('btn-crouch', function () { player.rt.crouchLatch = !player.rt.crouchLatch; }, null,
           function () { return player.rt.crouchLatch; });
+      })();
+
+      /* ---- scrollable panels: visible scroll cue ----
+         iOS Safari ignores ::-webkit-scrollbar styling and only flashes
+         its overlay bar mid-gesture, so each scrollable panel gets a
+         thin cue thumb on its right edge: visible whenever the content
+         overflows, sized and positioned from the real scroll fraction.
+         Panel bodies are rebuilt by their refresh functions, so a
+         MutationObserver keeps the cue honest after every rebuild, and
+         the panel's own scroll events track the drag itself. The cue is
+         absolutely positioned inside the scroller and its top is offset
+         by scrollTop, so it stays pinned to the visible edge. */
+      (function wireScrollCues() {
+        var SELECTOR = '.panel, .bp-panel, .hs-card, .news-sheet';
+        function update(el) {
+          var cue = el._scrollCue;
+          if (!cue) return;
+          var overflow = el.scrollHeight - el.clientHeight;
+          if (overflow <= 2 || el.clientHeight <= 0) { cue.style.opacity = '0'; return; }
+          var thumbH = Math.max(28, el.clientHeight * el.clientHeight / el.scrollHeight);
+          var frac = el.scrollTop / overflow;
+          cue.style.height = thumbH + 'px';
+          cue.style.top = (el.scrollTop + 6 + frac * (el.clientHeight - 12 - thumbH)) + 'px';
+          cue.style.opacity = '1';
+        }
+        function wire(el) {
+          if (el._scrollCue) return;
+          var cue = document.createElement('div');
+          cue.className = 'scroll-cue';
+          cue.setAttribute('aria-hidden', 'true');
+          el.appendChild(cue);
+          el._scrollCue = cue;
+          el.addEventListener('scroll', function () { update(el); }, { passive: true });
+          if (window.MutationObserver) {
+            new MutationObserver(function () { update(el); })
+              .observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+          }
+          update(el);
+        }
+        var els = document.querySelectorAll(SELECTOR);
+        for (var i = 0; i < els.length; i++) wire(els[i]);
+        window.addEventListener('resize', function () {
+          var all = document.querySelectorAll(SELECTOR);
+          for (var j = 0; j < all.length; j++) update(all[j]);
+        });
       })();
 
       document.addEventListener('visibilitychange', function () {
@@ -8808,9 +9533,14 @@
               hFill2.classList.toggle('low', st.health < 30);
               refreshSurvivalHUD();
               $('hud-clock').textContent = clockText();
-              refreshToolBar();
+              refreshWeaponBar();
               refreshFishingPanel();
               updateQuest();
+              // Navigation: keep the waypoint hint live, and while
+              // the map is open repaint it at this same gentle rate
+              // so the heading cone tracks the view direction.
+              updateNavHint();
+              if (WorldState.mapOpen) drawMap();
               // Re-assert the tracker text every HUD tick: it is cheap,
               // idempotent, and means the tracker can never sit in the
               // wrong language after a switch.
